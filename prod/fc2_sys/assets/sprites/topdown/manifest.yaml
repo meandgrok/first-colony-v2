@@ -1,0 +1,1062 @@
+# First Colony - top-down opening sprite set v1
+set: first-colony-topdown-opening-v1
+locked_look: /workspace/first-colony/lilah-topdown-map-v2.png
+tile_size: 32   # base tile, same 32px grid cell as the v2 map
+projection: true top-down
+sprites:
+  - file: ground_mars_01.png
+    group: ground
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: opaque
+  - file: ground_mars_02.png
+    group: ground
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: opaque
+  - file: ground_mars_03.png
+    group: ground
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: opaque
+  - file: ground_mars_04.png
+    group: ground
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: opaque
+  - file: bldg_solar_array.png
+    group: building
+    size: [64, 64]
+    footprint_tiles: [2, 2]
+    alpha: hard (0 or 255), transparent background
+  - file: bldg_rocket_catcher_open.png
+    group: building
+    size: [96, 96]
+    footprint_tiles: [3, 3]
+    alpha: hard (0 or 255), transparent background
+  - file: bldg_setup_rocket.png
+    group: building
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent background
+  - file: bldg_greenhouse.png
+    group: building
+    size: [96, 64]
+    footprint_tiles: [3, 2]
+    alpha: hard (0 or 255), transparent background
+  - file: conduit_trace_h.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: east, west
+  - file: conduit_trace_v.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, south
+  - file: conduit_trace_ne.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east
+  - file: conduit_trace_nw.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, west
+  - file: conduit_trace_se.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: south, east
+  - file: conduit_trace_sw.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: south, west
+  - file: conduit_trace_t_n.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east, west
+  - file: conduit_trace_t_e.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east, south
+  - file: conduit_trace_t_s.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: east, south, west
+  - file: conduit_trace_t_w.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, south, west
+  - file: conduit_trace_cross.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east, south, west
+  - file: road_dirt_h.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: east, west
+  - file: road_dirt_v.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, south
+  - file: road_dirt_ne.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, east
+  - file: road_dirt_nw.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, west
+  - file: road_dirt_se.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: south, east
+  - file: road_dirt_sw.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: south, west
+  - file: road_dirt_t_n.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, east, west
+  - file: road_dirt_t_e.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, east, south
+  - file: road_dirt_t_s.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: east, south, west
+  - file: road_dirt_t_w.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, south, west
+  - file: road_dirt_cross.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, east, south, west
+  - file: bldg_greenhouse_zoom1_interior.png
+    group: building_zoom
+    size: [192, 128]
+    footprint_tiles: [3, 2]
+    canvas_scale_vs_bldg_greenhouse: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent background
+    notes: roof open; beds, walkways, cyan grow lights, top-centre climate unit, side water tanks and pumps, south doors
+  - file: bldg_greenhouse_zoom2_detail.png
+    group: building_zoom
+    size: [384, 256]
+    footprint_tiles: [3, 2]
+    canvas_scale_vs_bldg_greenhouse: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent background
+    notes: same layout as the interior zoom; individual plants with distinct leaves and red or yellow fruit, soil texture, water lines along the beds
+  - file: bldg_solar_array_zoom1_interior.png
+    group: building_zoom
+    size: [128, 128]
+    footprint_tiles: [2, 2]
+    canvas_scale_vs_bldg_solar_array: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent background
+    notes: same footprint as bldg_solar_array; photovoltaic cell grid, inverter and junction bay, copper bus traces, brackets; painted rim and gold pins at 2x density
+  - file: bldg_solar_array_zoom2_detail.png
+    group: building_zoom
+    size: [256, 256]
+    footprint_tiles: [2, 2]
+    canvas_scale_vs_bldg_solar_array: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent background
+    notes: same layout as the 2x step; deep blue/teal PV cell grid with fine silver busbars and specular sheen, inverter and junction boxes, copper traces, mounting brackets and bolts
+  - file: bldg_rocket_catcher_open_zoom1_interior.png
+    group: building_zoom
+    size: [192, 192]
+    footprint_tiles: [3, 3]
+    canvas_scale_vs_bldg_rocket_catcher_open: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent background
+    notes: same footprint as bldg_rocket_catcher_open; scorched blast rings, west lattice tower cap, two open chopstick arms, hazard stripes
+  - file: bldg_rocket_catcher_open_zoom2_detail.png
+    group: building_zoom
+    size: [384, 384]
+    footprint_tiles: [3, 3]
+    canvas_scale_vs_bldg_rocket_catcher_open: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent background
+    notes: same layout as the 2x step; concentric scorched blast pad rings and grates, steel lattice tower seen from above, open chopstick arms with hydraulic pistons and cyan actuators, yellow-black hazard markings
+  - file: bldg_setup_rocket_zoom1_interior.png
+    group: building_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_bldg_setup_rocket: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent background
+    notes: same footprint as bldg_setup_rocket; nose-cone top with glowing core, four landing legs
+  - file: bldg_setup_rocket_zoom2_detail.png
+    group: building_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_bldg_setup_rocket: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent background
+    notes: same layout as the 2x step; brushed metallic nose-cone top and circular docking/access hatch, thruster bumps around the skirt, four shaded landing legs and foot pads, copper sensor details
+  - file: conduit_trace_end_n.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north
+    notes: dead-end cap; three traces run in from the open edge and terminate in a copper pad with the gold via used on T/cross pieces
+  - file: conduit_trace_end_e.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: east
+    notes: dead-end cap; three traces run in from the open edge and terminate in a copper pad with the gold via used on T/cross pieces
+  - file: conduit_trace_end_s.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: south
+    notes: dead-end cap; three traces run in from the open edge and terminate in a copper pad with the gold via used on T/cross pieces
+  - file: conduit_trace_end_w.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: west
+    notes: dead-end cap; three traces run in from the open edge and terminate in a copper pad with the gold via used on T/cross pieces
+  - file: conduit_trace_iso.png
+    group: conduit
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: none (isolated)
+    notes: isolated copper pad with gold via, no edge connections
+  - file: road_dirt_end_n.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north
+    notes: dead-end cap; dirt road from the open edge ends in a rounded cul-de-sac with the same rim as the straight road
+  - file: road_dirt_end_e.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: east
+    notes: dead-end cap; dirt road from the open edge ends in a rounded cul-de-sac with the same rim as the straight road
+  - file: road_dirt_end_s.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: south
+    notes: dead-end cap; dirt road from the open edge ends in a rounded cul-de-sac with the same rim as the straight road
+  - file: road_dirt_end_w.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: west
+    notes: dead-end cap; dirt road from the open edge ends in a rounded cul-de-sac with the same rim as the straight road
+  - file: road_dirt_iso.png
+    group: road
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: none (isolated)
+    notes: isolated rounded dirt pad/clearing
+  - file: road_paved_h.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: east, west
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_v.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, south
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_ne.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, east
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_nw.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, west
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_se.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: south, east
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_sw.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: south, west
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_t_n.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, west, east
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_t_e.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, south, east
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_t_s.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: south, west, east
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_t_w.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, south, west
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_cross.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north, south, east, west
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_end_n.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: north
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_end_e.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: east
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_end_s.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: south
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_end_w.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: west
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: road_paved_iso.png
+    group: road_paved
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent outside the road
+    connects: none (isolated)
+    notes: Tier 2 paved road; dark slate/basalt surface, concrete/steel curbs with joints, panel seams, amber dashed centre guide and shoulder markers; same 24px road band (4..27) as road_dirt
+  - file: bldg_habitat.png
+    group: building
+    size: [96, 96]
+    footprint_tiles: [3, 3]
+    alpha: hard (0 or 255), transparent background
+    notes: closed domed geodesic pressurized habitat on dark slate motherboard chip base, copper rim, gold IC pins, warm amber skylight glow, south airlock entry bay
+  - file: bldg_habitat_zoom1_interior.png
+    group: building_zoom
+    size: [192, 192]
+    footprint_tiles: [3, 3]
+    canvas_scale_vs_bldg_habitat: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent background
+    notes: roof open; circular living interior with bunk alcoves, central common room and table, hydroponic planter, south airlock vestibule, copper/amber conduit floor rings
+  - file: bldg_habitat_zoom2_detail.png
+    group: building_zoom
+    size: [384, 384]
+    footprint_tiles: [3, 3]
+    canvas_scale_vs_bldg_habitat: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent background
+    notes: same layout as the 2x step; crisp bunks, lounge table and seats, glowing amber desk screens, galley counter, airlock pressure doors, grated corridors, copper rim and gold pins
+  - file: bldg_solo_pod.png
+    group: building
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    alpha: hard (0 or 255), transparent background
+    notes: Pass 5 locked Solo Pod v2; 1x1 starter domicile for 1 colonist; 4 in a 2x2 square can merge into a Habitat Dome
+  - file: bldg_solo_pod_zoom1_interior.png
+    group: building_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_bldg_solo_pod: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent background
+    notes: Pass 5 locked Solo Pod v2, 2x interior step
+  - file: bldg_solo_pod_zoom2_detail.png
+    group: building_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_bldg_solo_pod: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent background
+    notes: Pass 5 locked Solo Pod v2, 4x detail step matched to Habitat 4x craft
+  - file: bldg_terrafab.png
+    group: building
+    size: [96, 64]
+    footprint_tiles: [3, 2]
+    alpha: hard (0 or 255), transparent background
+    notes: closed rectangular chip fab roof on motherboard chip base, rooftop HVAC/cleanroom vents, cyan skylight strips, south loading dock, copper rim and gold IC pins; silhouette matched to its zoom steps
+  - file: bldg_terrafab_zoom1_interior.png
+    group: building_zoom
+    size: [192, 128]
+    footprint_tiles: [3, 2]
+    canvas_scale_vs_bldg_terrafab: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent background
+    notes: roof open; cyan-lit cleanroom fab floor, lithography/etching bays, robotic wafer-handling arms, wafer trays, copper power buses, south shipping dock
+  - file: bldg_terrafab_zoom2_detail.png
+    group: building_zoom
+    size: [384, 256]
+    footprint_tiles: [3, 2]
+    canvas_scale_vs_bldg_terrafab: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent background
+    notes: same layout as the 2x step; silicon wafer discs, glowing cyan lithography optics, articulated fab arms, conveyor rails, cleanroom floor grates, copper bus traces, rivets and pins
+  - file: bldg_landing_pad.png
+    group: building
+    size: [96, 96]
+    footprint_tiles: [3, 3]
+    alpha: hard (0 or 255), transparent background
+    notes: Earth trade-rocket cargo landing pad, no tower or arms; circular blast target pad, amber/yellow-black hazard perimeter, side cargo staging bays, copper rim and gold IC pins
+  - file: bldg_landing_pad_zoom1_interior.png
+    group: building_zoom
+    size: [192, 192]
+    footprint_tiles: [3, 3]
+    canvas_scale_vs_bldg_landing_pad: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent background
+    notes: same footprint as bldg_landing_pad; recessed flame-trench grates, painted target rings, corner beacons, cargo pallet bays, fuel manifold pipes, copper rim and pins
+  - file: bldg_landing_pad_zoom2_detail.png
+    group: building_zoom
+    size: [384, 384]
+    footprint_tiles: [3, 3]
+    canvas_scale_vs_bldg_landing_pad: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent background
+    notes: same layout as the 2x step; scorched blast tile joints, recessed radial exhaust grates, hazard chevrons, cargo crates on pallets, braided fuel hoses, beacon housings, bolts and pins
+  - file: bldg_rocket_catcher_closed.png
+    group: building
+    size: [96, 96]
+    footprint_tiles: [3, 3]
+    alpha: hard (0 or 255), transparent background
+    notes: same outer footprint, rim, pins, pad rings, gantry tower and hazard markings as bldg_rocket_catcher_open; only the two chopstick arms pivoted inward to the closed cradling position
+  - file: bldg_rocket_catcher_closed_zoom1_interior.png
+    group: building_zoom
+    size: [192, 192]
+    footprint_tiles: [3, 3]
+    canvas_scale_vs_bldg_rocket_catcher_closed: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent background
+    notes: derived from bldg_rocket_catcher_closed_zoom2_detail inside the arm area only; everything else pixel-identical to bldg_rocket_catcher_open_zoom1_interior; arms closed
+  - file: bldg_rocket_catcher_closed_zoom2_detail.png
+    group: building_zoom
+    size: [384, 384]
+    footprint_tiles: [3, 3]
+    canvas_scale_vs_bldg_rocket_catcher_closed: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent background
+    notes: pixel-identical to bldg_rocket_catcher_open_zoom2_detail outside the arm area; open arms rotated 27 degrees inward around the hinges with a soft drop shadow; arms closed
+  # copper PCB bus zoom steps: exact 2x/4x integer-scaled 3-lane bus (registered in the PCB rollout)
+  - file: conduit_trace_h_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_h: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: east, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_h; edge cross-section 22..41
+  - file: conduit_trace_v_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_v: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, south
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_v; edge cross-section 22..41
+  - file: conduit_trace_ne_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_ne: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_ne; edge cross-section 22..41
+  - file: conduit_trace_nw_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_nw: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_nw; edge cross-section 22..41
+  - file: conduit_trace_se_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_se: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: south, east
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_se; edge cross-section 22..41
+  - file: conduit_trace_sw_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_sw: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: south, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_sw; edge cross-section 22..41
+  - file: conduit_trace_t_n_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_t_n: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_t_n; edge cross-section 22..41
+  - file: conduit_trace_t_e_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_t_e: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east, south
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_t_e; edge cross-section 22..41
+  - file: conduit_trace_t_s_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_t_s: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: east, south, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_t_s; edge cross-section 22..41
+  - file: conduit_trace_t_w_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_t_w: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, south, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_t_w; edge cross-section 22..41
+  - file: conduit_trace_cross_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_cross: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east, south, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_cross; edge cross-section 22..41
+  - file: conduit_trace_end_n_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_end_n: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_end_n; edge cross-section 22..41
+  - file: conduit_trace_end_e_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_end_e: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: east
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_end_e; edge cross-section 22..41
+  - file: conduit_trace_end_s_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_end_s: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: south
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_end_s; edge cross-section 22..41
+  - file: conduit_trace_end_w_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_end_w: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_end_w; edge cross-section 22..41
+  - file: conduit_trace_iso_zoom1_interior.png
+    group: conduit_zoom
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_iso: 2
+    zoom_step: interior
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: none (isolated)
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_iso; edge cross-section 22..41
+  - file: conduit_trace_h_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_h: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: east, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_h; edge cross-section 44..83
+  - file: conduit_trace_v_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_v: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, south
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_v; edge cross-section 44..83
+  - file: conduit_trace_ne_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_ne: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_ne; edge cross-section 44..83
+  - file: conduit_trace_nw_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_nw: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_nw; edge cross-section 44..83
+  - file: conduit_trace_se_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_se: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: south, east
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_se; edge cross-section 44..83
+  - file: conduit_trace_sw_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_sw: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: south, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_sw; edge cross-section 44..83
+  - file: conduit_trace_t_n_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_t_n: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_t_n; edge cross-section 44..83
+  - file: conduit_trace_t_e_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_t_e: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east, south
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_t_e; edge cross-section 44..83
+  - file: conduit_trace_t_s_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_t_s: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: east, south, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_t_s; edge cross-section 44..83
+  - file: conduit_trace_t_w_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_t_w: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, south, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_t_w; edge cross-section 44..83
+  - file: conduit_trace_cross_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_cross: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north, east, south, west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_cross; edge cross-section 44..83
+  - file: conduit_trace_end_n_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_end_n: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: north
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_end_n; edge cross-section 44..83
+  - file: conduit_trace_end_e_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_end_e: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: east
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_end_e; edge cross-section 44..83
+  - file: conduit_trace_end_s_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_end_s: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: south
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_end_s; edge cross-section 44..83
+  - file: conduit_trace_end_w_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_end_w: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: west
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_end_w; edge cross-section 44..83
+  - file: conduit_trace_iso_zoom2_detail.png
+    group: conduit_zoom
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    canvas_scale_vs_conduit_trace_iso: 4
+    zoom_step: closest
+    alpha: hard (0 or 255), transparent outside the traces
+    connects: none (isolated)
+    notes: locked 3-lane copper PCB bus, same connections as conduit_trace_iso; edge cross-section 44..83
+  - file: port_plug_n.png
+    group: port_plug
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    scale: 1x
+    zoom: base
+    direction: north
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its north edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 11..20
+  - file: port_plug_n_zoom1_interior.png
+    group: port_plug
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    scale: 2x
+    zoom: interior
+    direction: north
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its north edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 22..41
+  - file: port_plug_n_zoom2_detail.png
+    group: port_plug
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    scale: 4x
+    zoom: closest
+    direction: north
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its north edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 44..83
+  - file: port_plug_e.png
+    group: port_plug
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    scale: 1x
+    zoom: base
+    direction: east
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its east edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 11..20
+  - file: port_plug_e_zoom1_interior.png
+    group: port_plug
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    scale: 2x
+    zoom: interior
+    direction: east
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its east edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 22..41
+  - file: port_plug_e_zoom2_detail.png
+    group: port_plug
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    scale: 4x
+    zoom: closest
+    direction: east
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its east edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 44..83
+  - file: port_plug_s.png
+    group: port_plug
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    scale: 1x
+    zoom: base
+    direction: south
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its south edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 11..20
+  - file: port_plug_s_zoom1_interior.png
+    group: port_plug
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    scale: 2x
+    zoom: interior
+    direction: south
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its south edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 22..41
+  - file: port_plug_s_zoom2_detail.png
+    group: port_plug
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    scale: 4x
+    zoom: closest
+    direction: south
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its south edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 44..83
+  - file: port_plug_w.png
+    group: port_plug
+    size: [32, 32]
+    footprint_tiles: [1, 1]
+    scale: 1x
+    zoom: base
+    direction: west
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its west edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 11..20
+  - file: port_plug_w_zoom1_interior.png
+    group: port_plug
+    size: [64, 64]
+    footprint_tiles: [1, 1]
+    scale: 2x
+    zoom: interior
+    direction: west
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its west edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 22..41
+  - file: port_plug_w_zoom2_detail.png
+    group: port_plug
+    size: [128, 128]
+    footprint_tiles: [1, 1]
+    scale: 4x
+    zoom: closest
+    direction: west
+    alpha: hard (0 or 255), transparent background
+    usage: underlay drawn beneath the building sprite on a perimeter tile only when its west edge connects to an adjacent conduit or building
+    notes: bridges from the recessed rim port to the tile edge at the locked 3-lane copper bus; outer edge cross-section 44..83
+  - file: bldg_greenhouse_empty.png
+    group: building
+    size: [96, 64]
+    footprint_tiles: [3, 2]
+    scale: 1x
+    zoom: base
+    usage: base building sprite for the Living Greenhouse; pair with greenhouse_crops_stage{1,2,3}* overlays and port_plug_* underlays
+    alpha: hard (0 or 255), transparent background
+    notes: Living Greenhouse v2 base layer (empty soil beds, 1x translucent glass roof cap ON, tucked-in unwired ports)
+  - file: bldg_greenhouse_empty_zoom1_interior.png
+    group: building
+    size: [192, 128]
+    footprint_tiles: [3, 2]
+    scale: 2x
+    zoom: interior
+    usage: base building sprite for the Living Greenhouse; pair with greenhouse_crops_stage{1,2,3}* overlays and port_plug_* underlays
+    alpha: hard (0 or 255), transparent background
+    notes: Living Greenhouse v2 base layer (2x open cutaway, 5 empty compost beds, walkable entry vestibule & potting bench, tucked-in unwired ports)
+  - file: bldg_greenhouse_empty_zoom2_detail.png
+    group: building
+    size: [384, 256]
+    footprint_tiles: [3, 2]
+    scale: 4x
+    zoom: closest
+    usage: base building sprite for the Living Greenhouse; pair with greenhouse_crops_stage{1,2,3}* overlays and port_plug_* underlays
+    alpha: hard (0 or 255), transparent background
+    notes: Living Greenhouse v2 base layer (4x detail open cutaway, 5 empty compost beds, walkable entry vestibule & potting bench, tucked-in unwired ports)
+  - file: greenhouse_crops_stage1.png
+    group: greenhouse_crops
+    size: [96, 64]
+    footprint_tiles: [3, 2]
+    scale: 1x
+    zoom: base
+    stage: 1
+    usage: transparent overlay drawn directly on top of the matching bldg_greenhouse_empty* base sprite
+    alpha: hard (0 or 255), transparent background
+    notes: Stage 1 sprouts overlay drawn directly on top of bldg_greenhouse_empty.png; clipped strictly inside 1x glass-pane openings with subtle glass sheen
+  - file: greenhouse_crops_stage1_zoom1_interior.png
+    group: greenhouse_crops
+    size: [192, 128]
+    footprint_tiles: [3, 2]
+    scale: 2x
+    zoom: interior
+    stage: 1
+    usage: transparent overlay drawn directly on top of the matching bldg_greenhouse_empty* base sprite
+    alpha: hard (0 or 255), transparent background
+    notes: Stage 1 sprouts overlay drawn directly on top of bldg_greenhouse_empty_zoom1_interior.png; aligned pixel-for-pixel inside the 5 planter beds
+  - file: greenhouse_crops_stage1_zoom2_detail.png
+    group: greenhouse_crops
+    size: [384, 256]
+    footprint_tiles: [3, 2]
+    scale: 4x
+    zoom: closest
+    stage: 1
+    usage: transparent overlay drawn directly on top of the matching bldg_greenhouse_empty* base sprite
+    alpha: hard (0 or 255), transparent background
+    notes: Stage 1 sprouts overlay drawn directly on top of bldg_greenhouse_empty_zoom2_detail.png; aligned pixel-for-pixel inside the 5 planter beds
+  - file: greenhouse_crops_stage2.png
+    group: greenhouse_crops
+    size: [96, 64]
+    footprint_tiles: [3, 2]
+    scale: 1x
+    zoom: base
+    stage: 2
+    usage: transparent overlay drawn directly on top of the matching bldg_greenhouse_empty* base sprite
+    alpha: hard (0 or 255), transparent background
+    notes: Stage 2 leafy plants overlay drawn directly on top of bldg_greenhouse_empty.png; clipped strictly inside 1x glass-pane openings with subtle glass sheen
+  - file: greenhouse_crops_stage2_zoom1_interior.png
+    group: greenhouse_crops
+    size: [192, 128]
+    footprint_tiles: [3, 2]
+    scale: 2x
+    zoom: interior
+    stage: 2
+    usage: transparent overlay drawn directly on top of the matching bldg_greenhouse_empty* base sprite
+    alpha: hard (0 or 255), transparent background
+    notes: Stage 2 leafy plants overlay drawn directly on top of bldg_greenhouse_empty_zoom1_interior.png; aligned pixel-for-pixel inside the 5 planter beds
+  - file: greenhouse_crops_stage2_zoom2_detail.png
+    group: greenhouse_crops
+    size: [384, 256]
+    footprint_tiles: [3, 2]
+    scale: 4x
+    zoom: closest
+    stage: 2
+    usage: transparent overlay drawn directly on top of the matching bldg_greenhouse_empty* base sprite
+    alpha: hard (0 or 255), transparent background
+    notes: Stage 2 leafy plants overlay drawn directly on top of bldg_greenhouse_empty_zoom2_detail.png; aligned pixel-for-pixel inside the 5 planter beds
+  - file: greenhouse_crops_stage3.png
+    group: greenhouse_crops
+    size: [96, 64]
+    footprint_tiles: [3, 2]
+    scale: 1x
+    zoom: base
+    stage: 3
+    usage: transparent overlay drawn directly on top of the matching bldg_greenhouse_empty* base sprite
+    alpha: hard (0 or 255), transparent background
+    notes: Stage 3 harvest-ready crops overlay drawn directly on top of bldg_greenhouse_empty.png; clipped strictly inside 1x glass-pane openings with subtle glass sheen
+  - file: greenhouse_crops_stage3_zoom1_interior.png
+    group: greenhouse_crops
+    size: [192, 128]
+    footprint_tiles: [3, 2]
+    scale: 2x
+    zoom: interior
+    stage: 3
+    usage: transparent overlay drawn directly on top of the matching bldg_greenhouse_empty* base sprite
+    alpha: hard (0 or 255), transparent background
+    notes: Stage 3 harvest-ready crops overlay drawn directly on top of bldg_greenhouse_empty_zoom1_interior.png; aligned pixel-for-pixel inside the 5 planter beds
+  - file: greenhouse_crops_stage3_zoom2_detail.png
+    group: greenhouse_crops
+    size: [384, 256]
+    footprint_tiles: [3, 2]
+    scale: 4x
+    zoom: closest
+    stage: 3
+    usage: transparent overlay drawn directly on top of the matching bldg_greenhouse_empty* base sprite
+    alpha: hard (0 or 255), transparent background
+    notes: Stage 3 harvest-ready crops overlay drawn directly on top of bldg_greenhouse_empty_zoom2_detail.png; aligned pixel-for-pixel inside the 5 planter beds
+preview_sheet: /workspace/first-colony/lilah-topdown-sprites-v1.png
+preview_jpeg: /workspace/first-colony/sprites/topdown/preview.jpg

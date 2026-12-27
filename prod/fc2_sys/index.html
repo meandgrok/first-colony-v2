@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2a1710">
+<title>First Colony v2</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css?v=25">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><i class="fc-badge" aria-hidden="true">FC</i><span class="brand-txt"><b>FIRST COLONY</b><small>MARS · V2</small></span></div>
+    <span class="spacer"></span>
+    <div class="wells" aria-label="Colony resources">
+      <div class="pill" title="Credits"><i>¢</i><b id="h-credits">0</b></div>
+      <div class="pill" title="Food"><i>❀</i><b id="h-food">0</b></div>
+      <div class="pill" id="h-power-box" title="Power used / produced"><i>⚡</i><b id="h-power">0/0</b></div>
+      <div class="pill" title="Chips"><i>▣</i><b id="h-chips">0</b></div>
+      <div class="pill" title="Colonists / beds"><i>☺</i><b id="h-crew">0/0</b></div>
+      <div class="pill sol" title="Sol"><i>☀</i><small>SOL</small><b id="h-sol">1</b></div>
+    </div>
+    <span class="spacer"></span>
+    <div class="top-actions">
+      <button type="button" id="b-pause" class="hb" title="Pause" aria-pressed="false">❚❚</button>
+      <button type="button" id="b-speed" class="hb speed" title="Speed">1×</button>
+      <button type="button" id="b-orders" class="hb wide" title="Earth orders"><i>◎</i> EARTH ORDERS</button>
+      <button type="button" id="b-save" class="hb wide" title="Save"><i>▣</i> SAVE</button>
+      <button type="button" id="b-new" class="hb wide" title="Colony crew" aria-haspopup="true" aria-expanded="false"><i class="mint-pip" aria-hidden="true"></i> COLONY</button>
+      <button type="button" id="b-settings" class="hb" title="Settings" aria-haspopup="true" aria-expanded="false">⚙</button>
+    </div>
+  </header>
+  <aside id="settings-pop" hidden role="dialog" aria-label="Settings">
+    <div class="set-head">
+      <span>SETTINGS</span>
+      <button type="button" id="settings-close" class="x" aria-label="Close settings">×</button>
+    </div>
+    <div class="set-sec">
+      <div class="set-kicker">CONTROLS</div>
+      <label class="set-row" for="opt-invert-zoom">
+        <span class="set-txt">
+          <b>Invert scroll zoom</b>
+          <small>Flip trackpad &amp; mouse wheel zoom</small>
+        </span>
+        <input type="checkbox" id="opt-invert-zoom" class="set-check">
+        <span class="set-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+    <div class="set-sec set-sec-future">
+      <div class="set-kicker">AUDIO</div>
+      <div class="set-muted">Sound effects &amp; music toggles coming soon.</div>
+    </div>
+    <div class="set-sec">
+      <div class="set-kicker">COLONY</div>
+      <button type="button" id="set-save" class="set-item"><span class="set-item-l"><i>▣</i> Save Colony</span><small id="set-save-sol">Sol 1</small></button>
+    </div>
+    <div class="set-div" aria-hidden="true"></div>
+    <div class="set-sec">
+      <button type="button" id="set-main-menu" class="set-item set-main-menu"><span class="set-item-l"><i>⇥</i> Back to Main Menu</span><small>›</small></button>
+    </div>
+  </aside>
+  <aside id="colony-pop" hidden role="dialog" aria-label="Colony crew">
+    <div class="col-head">
+      <div class="col-head-l"><span class="col-title">COLONY</span><span class="col-count" id="col-count">0/0 CREW</span></div>
+      <button type="button" id="colony-close" class="x" aria-label="Close colony crew">×</button>
+    </div>
+    <div class="col-sum">
+      <div class="sum-well"><span class="sum-lbl">HOUSING</span><span class="sum-val mint" id="col-housing">0/0</span></div>
+      <div class="sum-well"><span class="sum-lbl">MORALE</span><span class="sum-val amber" id="col-morale">—</span></div>
+      <div class="sum-well"><span class="sum-lbl">FOOD</span><span class="sum-val ochre" id="col-food">0</span></div>
+    </div>
+    <div class="crew-list" id="crew-list"></div>
+    <div class="col-foot">
+      <button type="button" id="col-colony-menu" class="col-link" title="Start a new colony or load the Sample Colony">Colony Menu ›</button>
+    </div>
+  </aside>
+  <main id="stage">
+    <div id="map-pane">
+      <canvas id="world" aria-label="Colony map"></canvas>
+      <div id="bb-callout" hidden aria-hidden="true"><span class="bbc-dot"></span><span class="bbc-txt">BUILD IN PANEL</span><span class="bbc-arrow">&#8594;</span></div>
+
+      <div id="map-hud-right">
+        <button type="button" id="zoom-pill" class="hud-pill" title="Click to cycle zoom tier (1× Map · 2× Interior · 4× Detail)">
+          <i class="zp-dot" aria-hidden="true"></i><span id="zoom-tier-txt">1× MAP</span>
+        </button>
+      </div>
+
+      <div id="slice-bar" hidden aria-live="polite" aria-label="Active map slice">
+        <span class="sb-badge" id="sb-badge">⚡ POWER GRID SLICE</span>
+        <span class="sb-stat" id="sb-stat">0/0⚡ AVAILABLE</span>
+        <span class="sb-legend">
+          <i class="sbl src"></i>Source
+          <i class="sbl pwr"></i>Powered
+          <i class="sbl unp"></i>Unpowered
+        </span>
+        <button type="button" id="sb-exit" class="sb-exit" title="Exit slice (P)">EXIT [P]</button>
+      </div>
+
+      <nav id="tools" class="console" aria-label="Build console" hidden>
+        <div class="cat-tabs" role="tablist" aria-label="Build categories">
+          <button type="button" class="cat on" data-cat="all" role="tab" aria-selected="true"><i></i>ALL</button>
+          <button type="button" class="cat" data-cat="power" role="tab" aria-selected="false"><i></i>POWER</button>
+          <button type="button" class="cat" data-cat="roads" role="tab" aria-selected="false"><i></i>ROADS</button>
+          <button type="button" class="cat" data-cat="colony" role="tab" aria-selected="false"><i></i>COLONY</button>
+          <button type="button" class="cat" data-cat="launch" role="tab" aria-selected="false"><i></i>LAUNCH</button>
+        </div>
+        <div class="console-body">
+          <span class="rivet r1" aria-hidden="true"></span><span class="rivet r2" aria-hidden="true"></span>
+          <button type="button" id="b-build-close" class="build-hinge" title="Collapse Build drawer (B or Esc)"><span>BUILD ▾</span><small>[B] CLOSE</small></button>
+          <div class="tray" id="tray">
+            <button type="button" class="tool" data-tool="solar" data-cat="power" title="Solar · 70¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="solar" aria-hidden="true"></canvas></span><em>70¢</em></button>
+            <button type="button" class="tool" data-tool="catcher" data-cat="launch" title="Rocket Catcher · 150¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="catcher" aria-hidden="true"></canvas></span><em>150¢</em></button>
+            <button type="button" class="tool" data-tool="conduit" data-cat="power" title="Conduit · 4¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="conduit" aria-hidden="true"></canvas></span><em>4¢</em></button>
+            <button type="button" class="tool" data-tool="capacitor" data-cat="power" title="Capacitor Silo · 50¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="capacitor" aria-hidden="true"></canvas></span><em>50¢</em></button>
+            <button type="button" class="tool" data-tool="road" data-cat="roads" title="Dirt Road · 3¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="road" aria-hidden="true"></canvas></span><em>3¢</em></button>
+            <button type="button" class="tool" data-tool="paved" data-cat="roads" title="Paved Road · 6¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="paved" aria-hidden="true"></canvas></span><em>6¢</em></button>
+            <button type="button" class="tool" data-tool="solopod" data-cat="colony" title="Solo Pod · 30¢ · houses 1"><span class="well"><canvas class="ico" width="48" height="48" data-ico="solopod" aria-hidden="true"></canvas></span><em>30¢</em></button>
+            <button type="button" class="tool" data-tool="habitat" data-cat="colony" title="Habitat · 120¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="habitat" aria-hidden="true"></canvas></span><em>120¢</em></button>
+            <button type="button" class="tool" data-tool="greenhouse" data-cat="colony" title="Greenhouse · 90¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="greenhouse" aria-hidden="true"></canvas></span><em>90¢</em></button>
+            <button type="button" class="tool" data-tool="terrafab" data-cat="colony" title="TerraFab · 180¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="terrafab" aria-hidden="true"></canvas></span><em>180¢</em></button>
+            <button type="button" class="tool demolish" data-tool="demolish" data-cat="all" title="Demolish"><span class="well"><canvas class="ico" width="48" height="48" data-ico="demolish" aria-hidden="true"></canvas></span><em>Demolish</em></button>
+          </div>
+          <div class="sel-panel">
+            <div class="sel-label" id="sel-label">SELECTED: NONE</div>
+            <div class="sel-grid">
+              <button type="button" id="b-rotate" class="tb rot" title="Rotate (R)" disabled><i>⟳</i> ROT <small id="rot-dir">S</small></button>
+              <button type="button" id="b-zout" class="tb" title="Zoom out (−)">−</button>
+              <button type="button" id="b-zin" class="tb" title="Zoom in (+)">+</button>
+              <button type="button" id="b-power" class="tb power" title="Power Grid slice (P)" aria-pressed="false"><i>⚡</i> POWER</button>
+              <button type="button" id="b-fit" class="tb fit" title="Fit map">FIT MAP</button>
+              <button type="button" id="b-drawer-x" class="tb drawer-x" title="Collapse Build drawer (Esc)">✕</button>
+            </div>
+          </div>
+          <span class="rivet r3" aria-hidden="true"></span><span class="rivet r4" aria-hidden="true"></span>
+        </div>
+      </nav>
+
+      <div id="build-dock" class="build-dock" aria-label="Build and map controls">
+        <button type="button" id="b-build" class="build-trigger" title="Build drawer (B)" aria-expanded="false" aria-controls="tools"><span class="bt-label">BUILD</span><span class="key-cap">B</span><span class="bt-chev">▴</span></button>
+        <div class="map-util-pill" role="group" aria-label="Map zoom and view">
+          <button type="button" id="b-zout2" class="ub sq" title="Zoom out (−)">−</button>
+          <button type="button" id="b-zin2" class="ub sq" title="Zoom in (+)">+</button>
+          <span class="ub-sep" aria-hidden="true"></span>
+          <button type="button" id="b-fit2" class="ub" title="Fit map">FIT</button>
+          <span class="ub-sep" aria-hidden="true"></span>
+          <button type="button" id="b-power2" class="ub power" title="Power Grid slice (P)" aria-pressed="false">⚡</button>
+        </div>
+      </div>
+
+      <section id="step1-card" hidden aria-live="polite" aria-label="Step 1 objective">
+        <div class="s1-top">
+          <span class="s1-tag" id="s1-tag">STEP 1 · BEGIN FROM THE BEGINNING</span>
+          <span class="s1-steps" id="s1-steps"></span>
+        </div>
+        <h2 id="s1-title">Setup Rocket Inbound</h2>
+        <p id="s1-desc"></p>
+        <button type="button" id="s1-more" class="s1-more" title="Show step instructions" aria-expanded="false" aria-controls="s1-desc">i</button>
+        <div class="s1-actions" id="s1-actions" hidden>
+          <button type="button" id="s1-btn" class="go s1-go"></button>
+          <button type="button" id="s1-btn2" class="tb s1-sec" hidden></button>
+        </div>
+      </section>
+
+      <div id="goal" hidden><span id="goal-text"></span></div>
+      <div id="hint">Pick a tool to build. Drag map to pan, scroll to zoom into building interiors.</div>
+
+      <aside id="orders" class="panel" hidden aria-label="Earth orders">
+        <div class="phead"><b>Earth orders</b><button type="button" id="ord-close" class="x" aria-label="Close">×</button></div>
+        <div class="earth"><span class="earthball"></span><span>Ground Control</span></div>
+        <h3 id="ord-title"></h3>
+        <p id="ord-text"></p>
+        <div class="orow"><span>Chips</span><b id="ord-prog"></b></div>
+        <div class="orow"><span>Pays</span><b id="ord-reward"></b></div>
+        <div class="orow"><span>Rocket</span><b id="ord-rocket"></b></div>
+        <button type="button" id="ord-ship" class="go">Ship order</button>
+        <div class="small">Orders delivered: <b id="ord-count">0</b></div>
+        <div class="ord-sep"></div>
+        <div class="orow"><span>Capacitor bank</span><b id="ord-energy">0⚡</b></div>
+        <button type="button" id="ord-sell-energy" class="tb ord-energy-btn" disabled>Transmit energy to Earth (+0¢)</button>
+      </aside>
+
+      <section id="grok" class="call grok-call-card" hidden aria-live="polite" aria-label="Incoming call from Adam Grok, Mission Control">
+        <div class="grok-call-header">
+          <div class="grok-header-left">
+            <span class="live-pip" aria-hidden="true"></span>
+            <span class="live-label">INCOMING CALL</span>
+            <span class="grok-header-sep" aria-hidden="true">·</span>
+            <span class="grok-caller-name">ADAM GROK</span>
+            <span class="grok-caller-role">MISSION CONTROL</span>
+          </div>
+          <div class="grok-header-right">
+            <span class="ch-tag">CH-04</span>
+            <div class="waveform" aria-hidden="true"><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span></div>
+          </div>
+        </div>
+        <div class="grok-call-body">
+          <div class="portrait-bezel" aria-hidden="true">
+            <div class="portrait-screen">
+              <img class="portrait-img" id="grok-portrait" src="assets/sprites/adam_grok_idle_64.png" alt="" draggable="false">
+              <div class="portrait-scanlines"></div>
+              <span class="portrait-mic-led"></span>
+            </div>
+          </div>
+          <div class="gbody grok-copy-col">
+            <div class="grok-copy"><b id="grok-title"></b>
+            <p id="grok-text"></p></div>
+            <div class="gbtns grok-actions"><button type="button" id="grok-next" class="tb btn-primary-mars">Got it</button><button type="button" id="grok-skip" class="tb btn-quiet-mars">Skip tutorial</button></div>
+          </div>
+        </div>
+      </section>
+      <button type="button" id="grok-chip" class="chip" hidden><img src="assets/sprites/adam_grok_idle_64.png" alt="" draggable="false"><span>ADAM GROK</span></button>
+
+      <section id="title-screen" hidden aria-label="First Colony start screen">
+        <div class="title-card">
+          <div class="title-badge">FIRST COLONY · MARS</div>
+          <h1>Begin from the Beginning</h1>
+          <p class="title-lead">Land a Setup Rocket on raw, empty Mars. Drop starter power, assemble the Rocket Catcher, and catch the first official colony rocket.</p>
+          <div class="title-btns">
+            <button type="button" id="t-continue" class="tb title-btn" hidden>Continue Saved Colony</button>
+            <button type="button" id="t-new" class="go title-btn">New Colony <small>Blank Mars · Setup Rocket</small></button>
+            <button type="button" id="t-sample" class="tb title-btn">Sample Colony <small>Pre-built Demo Diorama</small></button>
+          </div>
+        </div>
+      </section>
+
+      <div id="newdlg" class="dlg" hidden role="dialog" aria-modal="true">
+        <div class="dlgbox">
+          <b>Colony Menu</b>
+          <p>Start fresh on blank Mars with the Setup Rocket, or load the pre-built Sample Colony diorama.</p>
+          <div class="dlg-stack">
+            <button type="button" id="new-yes" class="go">New Colony (Blank Mars)</button>
+            <button type="button" id="new-sample" class="tb">Sample Colony (Demo Diorama)</button>
+            <button type="button" id="new-no" class="tb">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <div id="toast" hidden></div>
+      <form id="cheat" hidden autocomplete="off" aria-label="Cheat console">
+        <span class="cheat-prompt" aria-hidden="true">&gt;</span>
+        <input id="cheat-in" type="text" spellcheck="false" placeholder="motherlode · kaching · rations · sandbox" aria-label="Cheat command">
+      </form>
+      <div id="loading">Loading the landing zone…</div>
+    </div>
+
+    <!-- Docked right-hand building inspector (never floats over map/HUD/console) -->
+    <aside id="inspector" hidden aria-label="Building inspector">
+      <div class="insp-head">
+        <canvas id="insp-ico" width="36" height="36" aria-hidden="true"></canvas>
+        <div class="insp-titles">
+          <span class="insp-kicker" id="insp-kicker">BUILDING INSPECTOR</span>
+          <b id="insp-title">ROCKET CATCHER</b>
+        </div>
+        <button type="button" id="insp-close" class="x" aria-label="Close inspector">×</button>
+      </div>
+
+      <div class="insp-scroll">
+        <!-- Docked Builder Box assembly mini-game (Pipe Dream / Gear Snap) -->
+        <section id="builderbox" class="insp-body" hidden aria-label="Builder Box assembly puzzle">
+          <div class="bb-head">
+            <div>
+              <span class="bb-kicker" id="bb-kicker">BUILDER BOX · ASSEMBLY</span>
+              <b id="bb-title">Mini Pipe Dream</b>
+            </div>
+            <button type="button" id="bb-cancel" class="x" aria-label="Cancel assembly" title="Cancel (Esc)">×</button>
+          </div>
+          <p class="bb-sub" id="bb-sub">Tap tiles to rotate until power flows from IN to OUT.</p>
+          <div class="bb-body" id="bb-body"></div>
+          <div class="bb-foot">
+            <span class="bb-status" id="bb-status">Connect IN → OUT</span>
+            <button type="button" id="bb-back" class="tb bb-cancel-btn">Cancel</button>
+          </div>
+        </section>
+
+        <!-- Docked Rocket Catch / Launch Skill Check + Live Angled Chopsticks Cam -->
+        <section id="skillcheck" class="insp-body" hidden aria-label="Rocket skill check">
+          <div class="insp-preview sc-prev">
+            <canvas id="sc-cine-cv" width="320" height="196" aria-label="Angled rocket catch view"></canvas>
+            <span class="insp-cap" id="sc-cine-cap">CATCH CAM · CHOPSTICK ARMS</span>
+          </div>
+          <div class="sc-head">
+            <div>
+              <span class="sc-kicker" id="sc-kicker">INCOMING COLONY ROCKET · CATCH LOCK</span>
+              <b id="sc-title">Clamp the Chopstick Arms!</b>
+            </div>
+            <div class="sc-pips" id="sc-pips"></div>
+          </div>
+          <p class="sc-sub" id="sc-sub">Press <b>SPACE</b> or <b>Click</b> inside the glowing zone to lock in.</p>
+          <div class="sc-track" id="sc-track">
+            <div class="sc-ticks" aria-hidden="true"></div>
+            <div class="sc-zone" id="sc-zone"></div>
+            <div class="sc-sweet" id="sc-sweet"></div>
+            <div class="sc-needle" id="sc-needle"></div>
+            <div class="sc-sparks" id="sc-sparks" aria-hidden="true"></div>
+          </div>
+          <div class="sc-foot">
+            <span class="sc-status" id="sc-status">Ready — hit the amber band</span>
+            <button type="button" id="sc-hit" class="go sc-btn">LOCK IN [SPACE]</button>
+          </div>
+        </section>
+
+        <!-- Docked Setup Rocket Touchdown Cinematic -->
+        <section id="rocket-cine" class="insp-body" hidden aria-label="Rocket touchdown view">
+          <div class="insp-preview rc-prev">
+            <canvas id="rc-cine-cv" width="320" height="196" aria-label="Angled Setup Rocket descent view"></canvas>
+            <span class="insp-cap" id="rc-cine-cap">TOUCHDOWN CAM · SETUP ROCKET</span>
+          </div>
+          <div class="insp-cards">
+            <div class="insp-card">
+              <span class="ic-k">PHASE</span>
+              <b id="rc-phase" class="ok">Descending</b>
+            </div>
+            <div class="insp-card">
+              <span class="ic-k">PAYLOAD</span>
+              <b id="rc-payload">Starter Kit</b>
+            </div>
+          </div>
+          <p id="rc-status" class="cp-status">Retro-thrusters firing — descending to the Mars landing zone.</p>
+        </section>
+        <!-- Rocket Catcher docked view -->
+        <section id="catcher-panel" class="insp-body" hidden aria-label="Rocket Catcher tower controls">
+          <div class="insp-preview">
+            <canvas id="insp-catcher-cv" width="320" height="196" aria-label="Angled catch view"></canvas>
+            <span class="insp-cap">CATCH VIEW · ANGLED DETAIL</span>
+          </div>
+          <div class="insp-cards">
+            <div class="insp-card">
+              <span class="ic-k">POWER</span>
+              <b id="cp-power" class="ok">Powered</b>
+            </div>
+            <div class="insp-card">
+              <span class="ic-k">ROCKET</span>
+              <b id="cp-rocket">Starship on pad</b>
+            </div>
+          </div>
+          <div class="insp-row">
+            <span class="ir-label">CHOPSTICK ARMS</span>
+            <div class="seg" role="group" aria-label="Chopstick arms">
+              <button type="button" id="cp-arm-open" class="seg-btn on">OPEN</button>
+              <button type="button" id="cp-arm-closed" class="seg-btn">CLOSED</button>
+            </div>
+          </div>
+          <p id="cp-status" class="cp-status"></p>
+          <div class="insp-cta">
+            <button type="button" id="cp-call" class="go insp-btn-catch">CATCH</button>
+            <button type="button" id="cp-launch" class="go insp-btn-launch">LAUNCH</button>
+          </div>
+          <button type="button" id="cp-orders" class="tb insp-full">◎ EARTH ORDERS</button>
+        </section>
+
+        <!-- Greenhouse docked view -->
+        <section id="gh" class="insp-body" hidden aria-label="Greenhouse interior">
+          <div class="insp-preview gh-prev">
+            <div class="insp-prev-bar">
+              <span>ZOOM ×4 · GREENHOUSE INTERIOR</span>
+              <span class="insp-pill-teal">LINKED ON MAP</span>
+            </div>
+            <canvas id="insp-gh-cv" width="320" height="168" aria-label="Greenhouse top-down interior"></canvas>
+            <span class="insp-cap">HYDROPONIC BEDS · 5 PLANTING SLOTS</span>
+          </div>
+          <div class="insp-cards">
+            <div class="insp-card">
+              <span class="ic-k">POWER</span>
+              <b id="gh-power" class="ok">Powered · -2⚡</b>
+            </div>
+            <div class="insp-card">
+              <span class="ic-k">COLONY FOOD</span>
+              <b id="gh-food-stat">20 ❀</b>
+            </div>
+          </div>
+          <div class="insp-subhead">
+            <span>PLANTING &amp; TENDING</span>
+            <small id="gh-growth-note">9s / stage when powered</small>
+          </div>
+          <div id="gh-slots"></div>
+          <div class="toolrow insp-gh-actions">
+            <button type="button" id="gh-plant" class="tb">Plant All</button>
+            <button type="button" id="gh-tend" class="tb">Tend All</button>
+            <button type="button" id="gh-harvest" class="go">Harvest Ripe</button>
+          </div>
+          <div class="insp-damage">
+            <div class="insp-subhead">
+              <span>HULL &amp; GLASS INTEGRITY</span>
+              <b id="gh-hp-val">100%</b>
+            </div>
+            <div class="hp-bar"><div id="gh-hp-fill" style="width:100%"></div></div>
+            <div class="hp-row">
+              <span id="gh-hp-status" class="small">100% Intact · Seals nominal</span>
+              <button type="button" id="gh-repair" class="tb" hidden>Repair (15¢)</button>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- Pass 4: Living TerraFab Chip-Lasering Mini-Game (docked inspector) -->
+        <section id="tf" class="insp-body" hidden aria-label="TerraFab Chip-Lasering Console">
+          <div class="insp-preview tf-prev">
+            <div class="insp-prev-bar">
+              <span>UV WAFER ALIGNMENT</span>
+              <span class="insp-pill-teal" id="tf-pill">ALIGN 3 RINGS</span>
+            </div>
+            <canvas id="tf-wafer-cv" width="320" height="232" aria-label="Silicon wafer with three concentric alignment rings"></canvas>
+            <div class="tf-status-bar" id="tf-status">Operate console dials to align all 3 traces to top UV emitter</div>
+          </div>
+          <div class="insp-subhead">
+            <span>APOLLO ROTARY DIALS</span>
+            <small>ONE-WAY · 45° STEP</small>
+          </div>
+          <div class="tf-dials" role="group" aria-label="Wafer ring rotary dials">
+            <button type="button" id="tf-dial-0" class="tf-dial" data-ring="0" data-dir="cw">
+              <span class="tf-dial-top"><span class="tf-dial-name">OUTER</span><i class="tf-led" id="tf-led-0"></i></span>
+              <span class="tf-knob" id="tf-knob-0"><span class="tf-knob-ptr"></span></span>
+              <span class="tf-dial-dir">↻ CW</span>
+            </button>
+            <button type="button" id="tf-dial-1" class="tf-dial" data-ring="1" data-dir="ccw">
+              <span class="tf-dial-top"><span class="tf-dial-name">MIDDLE</span><i class="tf-led" id="tf-led-1"></i></span>
+              <span class="tf-knob" id="tf-knob-1"><span class="tf-knob-ptr"></span></span>
+              <span class="tf-dial-dir">↺ CCW</span>
+            </button>
+            <button type="button" id="tf-dial-2" class="tf-dial" data-ring="2" data-dir="cw">
+              <span class="tf-dial-top"><span class="tf-dial-name">INNER</span><i class="tf-led" id="tf-led-2"></i></span>
+              <span class="tf-knob" id="tf-knob-2"><span class="tf-knob-ptr"></span></span>
+              <span class="tf-dial-dir">↻ CW</span>
+            </button>
+          </div>
+          <div class="insp-cards">
+            <div class="insp-card"><span class="ic-k">STATUS</span><b id="tf-status-card">Idle</b></div>
+            <div class="insp-card"><span class="ic-k">POWER</span><b id="tf-power-card">● Powered</b></div>
+            <div class="insp-card"><span class="ic-k">ROAD</span><b id="tf-road-card">Connected</b></div>
+            <div class="insp-card"><span class="ic-k">COLONY CHIPS</span><b id="tf-chips-card">0 ▣ Stock</b></div>
+            <div class="insp-card"><span class="ic-k">LASERED HERE</span><b id="tf-lasered-card">0 ✦ Etched</b></div>
+            <div class="insp-card"><span class="ic-k">TOTAL MADE</span><b id="tf-total-card">0 ▣ Lifetime</b></div>
+          </div>
+        </section>
+
+        <!-- Generic docked view for Solar, Habitat, Landing Pad, Setup Rocket -->
+        <section id="insp-generic" class="insp-body" hidden aria-label="Building details">
+          <div class="insp-preview gen-prev">
+            <canvas id="insp-gen-cv" width="320" height="168" aria-label="Building top-down detail"></canvas>
+            <span class="insp-cap" id="insp-gen-cap">TOP-DOWN DETAIL</span>
+          </div>
+          <div class="insp-cards" id="insp-gen-cards"></div>
+          <p id="insp-gen-desc" class="cp-status"></p>
+          <div class="insp-cta" id="insp-gen-actions"></div>
+        </section>
+      </div>
+    </aside>
+  </main>
+</div>
+<script src="art.js?v=25"></script>
+<script src="game.js?v=26"></script>
+</body>
+</html>

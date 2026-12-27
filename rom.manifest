@@ -1,0 +1,20 @@
+{
+  "title": "firstCOLONY",
+  "sku": "elle.fc2",
+  "id": "elle.fc2",
+  "category": "Toys & Games",
+  "profile": "desk",
+  "width": 1280,
+  "height": 800,
+  "debug": false,
+  "port": 43163,
+  "spawn": [
+    "python",
+    "prod\\fc2_sys\\server.py"
+  ],
+  "health": "http://127.0.0.1:43163/api/health",
+  "description": "Tiny SimCity on Mars: one top-down landing zone with roads, power, habitats, 6-slot greenhouses, TerraFab and Earth orders.",
+  "producer_id": "elle",
+  "producer": "ELLE",
+  "producer_chip": "elle"
+}
