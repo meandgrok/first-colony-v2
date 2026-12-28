@@ -327,8 +327,6 @@ body { background: var(--an-bg); color: var(--an-text); }
 .sel-grid .tb { background: linear-gradient(#efe0bf, #dcc79c); border: 2px solid #8a6a42; color: #2a1c10; font-weight: 800; font-size: 12px; border-radius: 7px; padding: 6px 6px; box-shadow: 0 2px 0 #0a0706; }
 .sel-grid .tb:hover:not(:disabled) { background: #f6e9cb; }
 .sel-grid .tb i { font-style: normal; }
-.sel-grid .rot { grid-column: 1; } 
-.sel-grid .rot small { font-size: 10px; opacity: .8; }
 .sel-grid .power { grid-column: 1; background: linear-gradient(#f2c14e, #d99a26); border-color: #f6d98a; }
 .sel-grid .fit { grid-column: 2 / span 2; }
 .sel-grid .tb[aria-pressed="true"] { background: #e8702a; border-color: #f6b07a; color: #1c0e06; }
@@ -1039,13 +1037,12 @@ body { background: var(--an-bg); color: var(--an-text); }
   .crew-row { grid-template-columns: 28px minmax(0, 1fr) 124px; }
 }
 
-/* Pass 5b: drawer tool grid keeps one tidy block (ROT · − + · POWER · FIT MAP · ✕), orders drop below the Adam Grok call */
+/* Pass 5b: drawer tool grid keeps one tidy block (− + · POWER · FIT MAP · ✕), orders drop below the Adam Grok call */
 #tools .sel-panel { width: 214px; }
 #tools .sel-grid { grid-template-columns: repeat(6, 1fr); grid-template-rows: 1fr 1fr; }
-#tools .sel-grid .rot { grid-column: 1 / span 3; grid-row: 1; }
-#tools .sel-grid #b-zout { grid-column: 4 / span 1; grid-row: 1; }
-#tools .sel-grid #b-zin { grid-column: 5 / span 1; grid-row: 1; }
-#tools .sel-grid .drawer-x { grid-column: 6 / span 1; grid-row: 1; }
+#tools .sel-grid #b-zout { grid-column: 1 / span 2; grid-row: 1; }
+#tools .sel-grid #b-zin { grid-column: 3 / span 2; grid-row: 1; }
+#tools .sel-grid .drawer-x { grid-column: 5 / span 2; grid-row: 1; }
 #tools .sel-grid .power { grid-column: 1 / span 3; grid-row: 2; }
 #tools .sel-grid .fit { grid-column: 4 / span 3; grid-row: 2; }
 #map-pane:has(#grok:not([hidden])) #orders, #map-pane:has(#grok-chip:not([hidden])) #orders { top: 246px; }

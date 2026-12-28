@@ -64,6 +64,10 @@
     if (type === "greenhouse" || type === "terrafab") return (dir === "e" || dir === "w") ? [2, 3] : [3, 2];
     return (dir === "e" || dir === "w") ? [2, 3] : [3, 2];
   }
+  function bldFootprint(b) {
+    if (b && b.legacyTiles && (b.type === "greenhouse" || b.type === "terrafab")) return [2, 3];
+    return footprint(b.type, b.dir);
+  }
   function spriteName(type, dir) {
     var b = B[type]; if (!b || !b.sprite) return null;
     if (b.spin) return b.sprite + "_" + (ROT.indexOf(dir) >= 0 ? dir : "s");
@@ -102,7 +106,7 @@
     if (FIXED_ORIENTATION) return false;
     var ang = dirAngle(b.dir);
     if (!ang) return false;
-    var f = footprint(b.type, b.dir), base = baseFootprint(b.type);
+    var f = bldFootprint(b), base = baseFootprint(b.type);
     g.save();
     g.translate((b.c + f[0] / 2) * T, (b.r + f[1] / 2) * T);
     g.rotate(ang);
@@ -110,17 +114,24 @@
     return true;
   }
   // Draw a top-down building sprite in its unrotated base size at its unrotated origin (caller may have rotated g).
-  function drawTdSprite(g, img, b) {
-    if (!img) return;
-    var base = baseFootprint(b.type);
-    var f = footprint(b.type, b.dir);
+  function bldDrawRect(b) {
+    var base = baseFootprint(b.type), f = bldFootprint(b);
     if (FIXED_ORIENTATION && (f[0] !== base[0] || f[1] !== base[1])) {
       var k = Math.min((f[0] * T) / (base[0] * T), (f[1] * T) / (base[1] * T));
       var dw = base[0] * T * k, dh = base[1] * T * k;
-      g.drawImage(img, b.c * T + (f[0] * T - dw) / 2, b.r * T + (f[1] * T - dh) / 2, dw, dh);
-      return;
+      return [b.c * T + (f[0] * T - dw) / 2, b.r * T + (f[1] * T - dh) / 2, dw, dh];
     }
-    g.drawImage(img, b.c * T, b.r * T, base[0] * T, base[1] * T);
+    return [b.c * T, b.r * T, base[0] * T, base[1] * T];
+  }
+  function isFittedFallback(b) {
+    var base = baseFootprint(b.type), f = bldFootprint(b);
+    return FIXED_ORIENTATION && (f[0] !== base[0] || f[1] !== base[1]);
+  }
+  // Draw a top-down building sprite in its unrotated base size at its unrotated origin (caller may have rotated g).
+  function drawTdSprite(g, img, b) {
+    if (!img) return;
+    var d = bldDrawRect(b);
+    g.drawImage(img, d[0], d[1], d[2], d[3]);
   }
 
   // ---------- state ----------
@@ -200,7 +211,7 @@
   }
   function bldAt(c, r) {
     for (var i = 0; i < S.blds.length; i++) {
-      var b = S.blds[i], f = footprint(b.type, b.dir);
+      var b = S.blds[i], f = bldFootprint(b);
       if (c >= b.c && r >= b.r && c < b.c + f[0] && r < b.r + f[1]) return b;
     }
     return null;
@@ -211,7 +222,7 @@
     return c >= sr.c && r >= sr.r && c < sr.c + 2 && r < sr.r + 2;
   }
   function inMap(c, r) { return c >= 0 && r >= 0 && c < MW && r < MH; }
-  function tilesOf(b) { var f = footprint(b.type, b.dir), out = []; for (var r = b.r; r < b.r + f[1]; r++) for (var c = b.c; c < b.c + f[0]; c++) out.push([c, r]); return out; }
+  function tilesOf(b) { var f = bldFootprint(b), out = []; for (var r = b.r; r < b.r + f[1]; r++) for (var c = b.c; c < b.c + f[0]; c++) out.push([c, r]); return out; }
   function neighbors4(c, r) { return [[c, r - 1], [c + 1, r], [c, r + 1], [c - 1, r]]; }
 
   // ---------- roads ----------
@@ -314,7 +325,7 @@
     return null;
   }
   function doorTile(b) {
-    var f = footprint(b.type, b.dir), d = b.dir;
+    var f = bldFootprint(b), d = b.dir;
     if (d === "s") return [b.c + Math.floor((f[0] - 1) / 2), b.r + f[1]];
     if (d === "n") return [b.c + Math.floor((f[0] - 1) / 2), b.r - 1];
     if (d === "e") return [b.c + f[0], b.r + Math.floor((f[1] - 1) / 2)];
@@ -337,7 +348,7 @@
       neighbors4(t[0], t[1]).forEach(function (n) { var k = key(n[0], n[1]); if (cond[k] && !tiles[k]) { tiles[k] = 1; q.push(n); } });
     }
     solars.forEach(function (s) {
-      var f = footprint(s.type, s.dir);
+      var f = bldFootprint(s);
       for (var r = s.r - SOLAR_RADIUS; r < s.r + f[1] + SOLAR_RADIUS; r++) for (var c = s.c - SOLAR_RADIUS; c < s.c + f[0] + SOLAR_RADIUS; c++) {
         if (!inMap(c, r)) continue;
         var dx = c < s.c ? s.c - c : c >= s.c + f[0] ? c - (s.c + f[0] - 1) : 0;
@@ -2130,7 +2141,7 @@
   var TUT = [
     { id: "hello", title: "Hey boss, welcome back to Mars.", text: "I'm Grok, your colony advisor. This Sample Colony diorama already has roads, power and a habitat ready to explore.", done: function () { return stats.roadsBuilt > 0; } },
     { id: "roads", title: "Pave some roads", text: "Pick <b>Road</b> and drag across open ground. Roads join up by themselves at corners and crossings.", done: function () { return stats.roadsBuilt >= 3; } },
-    { id: "green", title: "A greenhouse for Juno", text: "Place a <b>Greenhouse</b> next to a road, with its door facing the road.", done: function () { return S.blds.some(function (b) { return b.type === "greenhouse"; }); } },
+    { id: "green", title: "A greenhouse for Juno", text: "Place a <b>Greenhouse</b> directly next to a road.", done: function () { return S.blds.some(function (b) { return b.type === "greenhouse"; }); } },
     { id: "free", title: "The colony is yours", text: "Roads, power, food and chips, all on one landing zone. Build it out your way, boss.", done: function () { return false; } }
   ];
   function tutStep() { while (S.tut < TUT.length - 1 && TUT[S.tut].done()) S.tut++; return TUT[S.tut]; }
@@ -2227,7 +2238,7 @@
   function demolishTarget(c, r) {
     if (!inMap(c, r)) return null;
     var b = bldAt(c, r);
-    if (b) { var f = footprint(b.type, b.dir); return { kind: "building", b: b, c: b.c, r: b.r, w: f[0], h: f[1] }; }
+    if (b) { var f = bldFootprint(b); return { kind: "building", b: b, c: b.c, r: b.r, w: f[0], h: f[1] }; }
     if (S.roads[key(c, r)]) return { kind: "road", c: c, r: r, w: 1, h: 1 };
     if (S.conduits[key(c, r)]) return { kind: "conduit", c: c, r: r, w: 1, h: 1 };
     return null;
@@ -2305,7 +2316,7 @@
       var fp = baseFootprint("greenhouse");   // panel shows the unrotated sprite
       g.save();
       g.translate(dx, dy); g.scale(dw / (fp[0] * T), dh / (fp[1] * T)); g.translate(-b.c * T, -b.r * T);
-      drawGreenhouseCrops(g, b, 1);
+      drawGreenhouseCrops(g, b, 1, null, true);
       g.restore();
       g.imageSmoothingEnabled = false;
     }
@@ -2725,38 +2736,86 @@
   }
   // Old saves may hold buildings turned with R / ROT. Put them back to the authored "s" orientation.
   //   Same-size footprints (Habitat, Solar) just reset. East/west Greenhouse & TerraFab were 2x3; they become
-  //   3x2 again, preferring to stay on their old tiles, trying nearby anchors, and only staying turned if
-  //   nothing fits (drawn upright, fitted inside their saved footprint, never upside down).
+  //   3x2 again at their current anchor or at the nearest free 3x2 spot anywhere on the map.
+  //   Only if the whole map has no room do they keep their old 2x3 tiles (legacyTiles), drawn upright and
+  //   fitted inside those tiles. Every building's direction becomes "s".
   function settleFixedOrientation(s) {
     if (!FIXED_ORIENTATION || !s || !Array.isArray(s.blds)) return;
     var roads = s.roads || {};
-    function occ(b, c, r) {
-      if (!inMap(c, r)) return true;
-      if (roads[key(c, r)]) return true;
-      var sr = s.setupRocket;
-      if (sr && c >= sr.c && r >= sr.r && c < sr.c + 2 && r < sr.r + 2) return true;
-      for (var i = 0; i < s.blds.length; i++) {
-        var o = s.blds[i]; if (o === b) continue;
-        var f = footprint(o.type, o.dir);
-        if (c >= o.c && r >= o.r && c < o.c + f[0] && r < o.r + f[1]) return true;
+    var needs = s.blds.some(function (b) { return b.legacyTiles || (b.dir && b.dir !== "s"); });
+    if (!needs) return;
+    var grid = [];
+    for (var gy = 0; gy < MH; gy++) {
+      grid.push([]);
+      for (var gx = 0; gx < MW; gx++) {
+        var sr = s.setupRocket;
+        var blocked = !!roads[key(gx, gy)] || !!(sr && gx >= sr.c && gy >= sr.r && gx < sr.c + 2 && gy < sr.r + 2);
+        grid[gy].push(blocked ? 1 : 0);
       }
-      return false;
     }
-    function fits(b, c, r) {
-      var f = footprint(b.type, "s");
-      for (var y = r; y < r + f[1]; y++) for (var x = c; x < c + f[0]; x++) if (occ(b, x, y)) return false;
+    function mark(b, delta) {
+      var f = bldFootprint(b);
+      for (var y = b.r; y < b.r + f[1]; y++) for (var x = b.c; x < b.c + f[0]; x++) {
+        if (inMap(x, y)) grid[y][x] += delta;
+      }
+    }
+    s.blds.forEach(function (b) { mark(b, 1); });
+
+    function fits(c, r, nf) {
+      if (c < 0 || r < 0 || c + nf[0] > MW || r + nf[1] > MH) return false;
+      for (var y = r; y < r + nf[1]; y++) for (var x = c; x < c + nf[0]; x++) if (grid[y][x] > 0) return false;
       return true;
     }
-    s.blds.forEach(function (b) {
-      if (!b.dir || b.dir === "s") return;
-      var of = footprint(b.type, b.dir), nf = footprint(b.type, "s");
-      if (of[0] === nf[0] && of[1] === nf[1]) { b.dir = "s"; return; }
-      var cands = [[b.c, b.r], [b.c - 1, b.r], [b.c, b.r + 1], [b.c - 1, b.r + 1],
-                   [b.c, b.r - 1], [b.c - 1, b.r - 1], [b.c + 1, b.r], [b.c - 2, b.r]];
-      for (var i = 0; i < cands.length; i++) {
-        if (fits(b, cands[i][0], cands[i][1])) { b.c = cands[i][0]; b.r = cands[i][1]; b.dir = "s"; return; }
+    function nearest(b, of, nf) {
+      if (fits(b.c, b.r, nf)) return [b.c, b.r];
+      // Breadth-first over every anchor on the map. Occupied tiles do not stop the search, so a boxed-in
+      //   building can still reach free ground beyond the buildings surrounding it.
+      var sc = Math.max(0, Math.min(MW - 1, Math.round(b.c) || 0));
+      var sr = Math.max(0, Math.min(MH - 1, Math.round(b.r) || 0));
+      var queue = [[sc, sr]], seen = {};
+      seen[key(sc, sr)] = 1;
+      var best = null, bestDist = Infinity, bestOverlap = -1;
+      for (var h = 0; h < queue.length; h++) {
+        var c = queue[h][0], r = queue[h][1];
+        if (fits(c, r, nf)) {
+          var dx = (c + nf[0] / 2) - (b.c + of[0] / 2), dy = (r + nf[1] / 2) - (b.r + of[1] / 2);
+          var dist = dx * dx + dy * dy;
+          var overlap = Math.max(0, Math.min(c + nf[0], b.c + of[0]) - Math.max(c, b.c)) *
+                        Math.max(0, Math.min(r + nf[1], b.r + of[1]) - Math.max(r, b.r));
+          if (dist < bestDist || (dist === bestDist && overlap > bestOverlap)) {
+            best = [c, r]; bestDist = dist; bestOverlap = overlap;
+          }
+        }
+        var ns = neighbors4(c, r);
+        for (var i = 0; i < ns.length; i++) {
+          var n = ns[i], k = key(n[0], n[1]);
+          if (inMap(n[0], n[1]) && !seen[k]) { seen[k] = 1; queue.push(n); }
+        }
       }
+      return best;
+    }
+    function migrate(b) {
+      var of = bldFootprint(b), nf = footprint(b.type, "s");
+      if (of[0] === nf[0] && of[1] === nf[1]) { b.dir = "s"; delete b.legacyTiles; return; }
+      mark(b, -1);
+      var spot = nearest(b, of, nf);
+      if (spot) {
+        b.c = spot[0]; b.r = spot[1];
+        delete b.legacyTiles;
+      } else {
+        b.legacyTiles = true;
+      }
+      b.dir = "s";
+      mark(b, 1);
+    }
+    var fallbacks = 0;
+    s.blds.forEach(function (b) {
+      if (!b.legacyTiles && (!b.dir || b.dir === "s")) { b.dir = "s"; return; }
+      migrate(b);
+      if (b.legacyTiles) fallbacks++;
     });
+    // Moving a later building can free a spot for an earlier one that found none.
+    if (fallbacks) s.blds.forEach(function (b) { if (b.legacyTiles) migrate(b); });
   }
   function load() {
     if (qs.get("reset") === "1") { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} return null; }
@@ -2995,7 +3054,7 @@
       var focus = null;
       if (ui.insp && ui.insp.id != null) {
         var ib = S.blds.filter(function (x) { return x.id === ui.insp.id; })[0];
-        if (ib) { var fi = footprint(ib.type, ib.dir); focus = [ib.c + fi[0] / 2, ib.r + fi[1] / 2]; }
+        if (ib) { var fi = bldFootprint(ib); focus = [ib.c + fi[0] / 2, ib.r + fi[1] / 2]; }
       }
       setZoomTier(next, focus);
     }
@@ -3227,7 +3286,7 @@
     return [L, Tp, R - L, Bt - Tp];
   }
   // Draw AFTER the bldg_greenhouse_empty base sprite, same footprint rect, clipped per bed.
-  function drawGreenhouseCrops(g, b, zt, alpha) {
+  function drawGreenhouseCrops(g, b, zt, alpha, fullSize) {
     if (!b || b.type !== "greenhouse") return;
     var stages = ghBedStages(b);
     if (!stages.some(function (s) { return s > 0; })) return;
@@ -3236,6 +3295,11 @@
     var spec = GH_BEDS[tier], base = baseFootprint("greenhouse");
     var dx = b.c * T, dy = b.r * T, dw = base[0] * T, dh = base[1] * T;
     g.save();
+    if (!fullSize && isFittedFallback(b)) {
+      var d = bldDrawRect(b);
+      dx = d[0]; dy = d[1]; dw = d[2]; dh = d[3];
+      g.beginPath(); g.rect(dx, dy, dw, dh); g.clip();
+    }
     if (alpha != null) g.globalAlpha = alpha;
     g.imageSmoothingEnabled = false;
     for (var k = 0; k < 5; k++) {
@@ -3288,13 +3352,22 @@
   }
 
   function drawBuilding(g, b, alpha) {
-    var f = footprint(b.type, b.dir), zt = zoomTier();
+    var f = bldFootprint(b), zt = zoomTier();
     g.save(); if (alpha != null) g.globalAlpha = alpha;
     if (b.type === "conduit") {
       drawConduit(g, b.c, b.r);
     } else {
       drawPortPlugs(g, b.c, b.r, f[0], f[1], b.type, zt, b.dir);
+      var fitted = isFittedFallback(b);
+      g.save();
+      if (fitted) {
+        var fr = bldDrawRect(b);
+        g.beginPath(); g.rect(fr[0], fr[1], fr[2], fr[3]); g.clip();
+        g.translate(fr[0], fr[1]); g.scale(fr[2] / (baseFootprint(b.type)[0] * T), fr[3] / (baseFootprint(b.type)[1] * T));
+        g.translate(-b.c * T, -b.r * T);
+      }
       drawEntranceAprons(g, b);
+      g.restore();
       var tdImg = A.tdBuilding(tdBaseIdForType(b.type, b), zt);
       // Rotate the top-down sprite (and greenhouse crops) with b.dir around the footprint center.
       var rotated = beginBldRotation(g, b);
@@ -3302,9 +3375,17 @@
       if (b.type === "greenhouse") drawGreenhouseCrops(g, b, zt, alpha);
       if (rotated) g.restore();
       if (alpha == null && zt >= 1 && (b.type === "habitat" || b.type === "greenhouse")) {
+        g.save();
+        if (fitted) {
+          var ir = bldDrawRect(b);
+          g.beginPath(); g.rect(ir[0], ir[1], ir[2], ir[3]); g.clip();
+          g.translate(ir[0], ir[1]); g.scale(ir[2] / (baseFootprint(b.type)[0] * T), ir[3] / (baseFootprint(b.type)[1] * T));
+          g.translate(-b.c * T, -b.r * T);
+        }
         astroInterior.forEach(function (a) {
           if (a.bldId === b.id) drawAstronautSprite(g, a, zt);
         });
+        g.restore();
       }
       if (b.type === "capacitor" && (b.energy || 0) > 0) {
         var frac = Math.max(0, Math.min(1, (b.energy || 0) / CAP_MAX));
@@ -3396,8 +3477,19 @@
     return out;
   }
   function drawGhCrops(g, b) {
+    if (!isFittedFallback(b)) { drawGhCropBeds(g, b); return; }
+    var d = bldDrawRect(b), base = baseFootprint(b.type);
+    g.save();
+    g.beginPath(); g.rect(d[0], d[1], d[2], d[3]); g.clip();
+    g.translate(d[0], d[1]); g.scale(d[2] / (base[0] * T), d[3] / (base[1] * T)); g.translate(-b.c * T, -b.r * T);
+    var normal = Object.assign({}, b, { dir: "s" });
+    delete normal.legacyTiles;
+    drawGhCropBeds(g, normal);
+    g.restore();
+  }
+  function drawGhCropBeds(g, b) {
     var name = spriteName(b.type, b.dir), real = !A.isFallback(name);
-    var beds = real ? artBeds(b.dir) : A.greenhouseBeds(b.dir), f = footprint(b.type, b.dir);
+    var beds = real ? artBeds(b.dir) : A.greenhouseBeds(b.dir), f = bldFootprint(b);
     var img = A.get(name);
     var sx = f[0] * T / (img.naturalWidth || img.width), sy = f[1] * T / (img.naturalHeight || img.height);
     b.slots.forEach(function (s, i) {
@@ -3444,7 +3536,7 @@
   function drawGhost(g) {
     var zt = zoomTier();
     if (BB.active && BB.pending) {
-      var p = BB.pending, pf = footprint(p.type, p.dir);
+      var p = BB.pending, pf = bldFootprint(p);
       g.save();
       g.imageSmoothingEnabled = false;
       var pImg = A.tdBuilding(tdBaseIdForType(p.type, null), zt);
@@ -3659,7 +3751,7 @@
   function drawPowerSliceNodes(g, pulse) {
     S.blds.forEach(function (b) {
       if (b.type === "conduit") return;
-      var f = footprint(b.type, b.dir);
+      var f = bldFootprint(b);
       var x = b.c * T, y = b.r * T, w = f[0] * T, h = f[1] * T;
       var cx = x + w / 2, cy = y + h / 2;
       if (b.type === "solar") {
@@ -3734,7 +3826,7 @@
   function updateBbCallout() {
     var el = $("bb-callout"); if (!el) return;
     if (!S || !BB.active || !BB.pending || ui.titleOpen) { if (!el.hidden) el.hidden = true; return; }
-    var p = BB.pending, f = footprint(p.type, p.dir);
+    var p = BB.pending, f = bldFootprint(p);
     var pane = $("map-pane").getBoundingClientRect(), rc = cv.getBoundingClientRect();
     var sdpr = window.devicePixelRatio || 1;
     var tx = Math.round(cam.x * sdpr) / sdpr, ty = Math.round(cam.y * sdpr) / sdpr;
@@ -3793,14 +3885,14 @@
         else drawConduit(ctx, xy[0], xy[1]);
       });
       drawSetupRocket(ctx);
-      S.blds.filter(function (b) { return b.type !== "conduit"; }).slice().sort(function (a, b) { return (a.r + footprint(a.type, a.dir)[1]) - (b.r + footprint(b.type, b.dir)[1]); })
+      S.blds.filter(function (b) { return b.type !== "conduit"; }).slice().sort(function (a, b) { return (a.r + bldFootprint(a)[1]) - (b.r + bldFootprint(b)[1]); })
         .forEach(function (b) { drawBuilding(ctx, b); });
       if (inPower) drawPowerSliceNodes(ctx, pulse);
       // Selected building highlight brackets
       if (ui.insp && ui.insp.id != null) {
         var ib = S.blds.filter(function (x) { return x.id === ui.insp.id; })[0];
         if (ib) {
-          var fi = footprint(ib.type, ib.dir);
+          var fi = bldFootprint(ib);
           drawCornerBrackets(ctx, ib.c * T - 3, ib.r * T - 3, fi[0] * T + 6, fi[1] * T + 6, ib.type === "greenhouse" ? "#64f0df" : "#ffd27a");
         }
       }
@@ -4070,7 +4162,7 @@
       el.textContent = "SELECTED: " + CAT_NAMES[ui.tool] + (cost != null && ui.tool !== "demolish" ? " · " + cost + "¢" : "");
     } else {
       var sb = selectedSpin();
-      el.textContent = sb ? "SELECTED: " + B[sb.type].name.toUpperCase() + " · FACING " + sb.dir.toUpperCase() : "SELECTED: NONE";
+      el.textContent = sb ? "SELECTED: " + B[sb.type].name.toUpperCase()  : "SELECTED: NONE";
     }
   }
 
@@ -4140,8 +4232,6 @@
     $("b-power").setAttribute("aria-pressed", ui.overlay ? "true" : "false");
     if ($("b-power2")) $("b-power2").setAttribute("aria-pressed", ui.overlay ? "true" : "false");
     if (colonyOpen) renderColonyPanel();
-    $("b-rotate").disabled = FIXED_ORIENTATION || !((ui.tool && canSpin(ui.tool)) || (!ui.tool && selectedSpin()));
-    $("rot-dir").textContent = (!ui.tool && selectedSpin() ? selectedSpin().dir : ui.dir).toUpperCase();
     document.querySelectorAll("#tools .tool").forEach(function (b) { b.classList.toggle("on", b.dataset.tool === ui.tool); });
     updateSelLabel();
     cv.classList.toggle("tool-active", !!ui.tool);
@@ -4174,7 +4264,7 @@
   function rotatePlaced(b) {
     if (FIXED_ORIENTATION) return false;
     var nd = ROT[(ROT.indexOf(b.dir) + 1) % 4];
-    var of = footprint(b.type, b.dir), nf = footprint(b.type, nd);
+    var of = bldFootprint(b), nf = footprint(b.type, nd);
     if (nf[0] !== of[0] || nf[1] !== of[1]) {
       // Footprint changes with the facing: make sure the new tiles are free and on the map.
       if (b.c + nf[0] > MW || b.r + nf[1] > MH) { toast("No room to turn " + B[b.type].name + " here."); return false; }
@@ -4190,7 +4280,7 @@
   }
   function rotate() {
     if (FIXED_ORIENTATION) return;
-    if (ui.tool && canSpin(ui.tool)) { ui.dir = ROT[(ROT.indexOf(ui.dir) + 1) % 4]; $("rot-dir").textContent = ui.dir.toUpperCase(); return; }
+    if (ui.tool && canSpin(ui.tool)) { ui.dir = ROT[(ROT.indexOf(ui.dir) + 1) % 4]; return; }
     if (!ui.tool) { var b = selectedSpin(); if (b) rotatePlaced(b); }
   }
   function canvasPos(e) { var rc = cv.getBoundingClientRect(); return [e.clientX - rc.left, e.clientY - rc.top]; }
@@ -4338,7 +4428,6 @@
     document.querySelectorAll("#tools .cat").forEach(function (b) { b.addEventListener("click", function () { setCategory(b.dataset.cat); }); });
     drawToolIcons();
     setCategory("all");
-    $("b-rotate").addEventListener("click", rotate);
     $("b-power").addEventListener("click", function () { toggleSlice("power"); });
     $("sb-exit").addEventListener("click", function () { setSlice("normal"); });
     $("zoom-pill").addEventListener("click", function () {
@@ -4346,7 +4435,7 @@
       var focus = null;
       if (ui.insp && ui.insp.id != null) {
         var ib = S.blds.filter(function (x) { return x.id === ui.insp.id; })[0];
-        if (ib) { var fi = footprint(ib.type, ib.dir); focus = [ib.c + fi[0] / 2, ib.r + fi[1] / 2]; }
+        if (ib) { var fi = bldFootprint(ib); focus = [ib.c + fi[0] / 2, ib.r + fi[1] / 2]; }
       }
       setZoomTier(next, focus);
     });
