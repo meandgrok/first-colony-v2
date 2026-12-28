@@ -19,7 +19,7 @@
     solopod: { name: "Solo Pod", cost: 30, rot: false, beds: 1, power: 1, sprite: "bldg_solo_pod", blurb: "1×1 starter domicile. Houses 1 colonist, cramped. Uses 1 power." },
     greenhouse: { name: "Greenhouse", cost: 90, rot: true, power: 2, sprite: "bldg_greenhouse", blurb: "5 planting slots. Uses 2 power." },
     terrafab: { name: "TerraFab Chip Fab", cost: 180, rot: true, power: 4, sprite: "bldg_terrafab", blurb: "Makes chips for Earth. Uses 4 power, needs a road and a worker." },
-    solar: { name: "Solar Power Array", cost: 70, rot: false, spin: true, power: -10, sprite: "bldg_solar_array", blurb: "Makes 10 power. Covers 3 tiles around it. R or Rotate turns it." },
+    solar: { name: "Solar Power Array", cost: 70, rot: false, spin: true, power: -10, sprite: "bldg_solar_array", blurb: "Makes 10 power. Covers 3 tiles around it." },
     capacitor: { name: "Capacitor Silo", cost: 50, rot: false, power: 0, capacity: 25, sprite: "bldg_capacitor_silo", blurb: "1×1 energy bank. Stores surplus Solar power to transmit & sell to Earth for credits." },
     conduit: { name: "Power Conduit", cost: 4, rot: false, power: 0, sprite: "tile_power_conduit", blurb: "Carries power along the ground, even under roads." },
     catcher: { name: "Rocket Catcher", cost: 150, rot: false, power: 1, sprite: "bldg_landing_pad", blurb: "Tower + chopstick arms to catch & launch colony rockets. Needs power." },
@@ -94,7 +94,12 @@
   }
   // Apply the building's rotation to g so local unrotated drawing (origin = building top-left, base size)
   //   lands on the rotated footprint. Pair with g.restore(). Returns false (no transform) for "s".
+  // Fixed orientation (Dec 28, 2026): the colony map stays in one orientation like classic SimCity.
+  //   Top-down sprites are painted with dimension (stairs, doors, lighting), so turning them 90/180 degrees
+  //   made them look sideways or upside down. Buildings are always drawn in their authored "s" orientation.
+  var FIXED_ORIENTATION = true;
   function beginBldRotation(g, b) {
+    if (FIXED_ORIENTATION) return false;
     var ang = dirAngle(b.dir);
     if (!ang) return false;
     var f = footprint(b.type, b.dir), base = baseFootprint(b.type);
@@ -108,6 +113,13 @@
   function drawTdSprite(g, img, b) {
     if (!img) return;
     var base = baseFootprint(b.type);
+    var f = footprint(b.type, b.dir);
+    if (FIXED_ORIENTATION && (f[0] !== base[0] || f[1] !== base[1])) {
+      var k = Math.min((f[0] * T) / (base[0] * T), (f[1] * T) / (base[1] * T));
+      var dw = base[0] * T * k, dh = base[1] * T * k;
+      g.drawImage(img, b.c * T + (f[0] * T - dw) / 2, b.r * T + (f[1] * T - dh) / 2, dw, dh);
+      return;
+    }
     g.drawImage(img, b.c * T, b.r * T, base[0] * T, base[1] * T);
   }
 
@@ -178,6 +190,7 @@
 
   function key(c, r) { return c + "," + r; }
   function addBld(s, type, c, r, dir, fixed) {
+    if (FIXED_ORIENTATION) dir = "s";
     var b = { id: s.nextId++, type: type, c: c, r: r, dir: dir || "s", fixed: !!fixed };
     if (type === "greenhouse") { b.slots = [null, null, null, null, null]; b.hp = 100; }
     if (type === "terrafab") b.prog = 0;
@@ -1705,12 +1718,14 @@
     }
     if (kind === "solar") {
       addCard("OUTPUT", "+10⚡ Power", "ok");
-      addCard("FACING", b.dir.toUpperCase() + " · 3-tile radius");
+      if (!FIXED_ORIENTATION) addCard("FACING", b.dir.toUpperCase() + " · 3-tile radius");
       $("insp-gen-desc").textContent = "Generates 10 power and energizes a 3-tile radius plus any linked copper conduits.";
-      addBtn("⟳ ROTATE", "go", function () { rotatePlaced(b); renderGenericInspector(); });
+      if (!FIXED_ORIENTATION) addBtn("⟳ ROTATE", "go", function () { rotatePlaced(b); renderGenericInspector(); });
     } else if (kind === "habitat") {
-      addCard("DOOR FACING", b.dir.toUpperCase());
-      addBtn("⟳ ROTATE", "go", function () { if (rotatePlaced(b)) renderGenericInspector(); });
+      if (!FIXED_ORIENTATION) {
+        addCard("DOOR FACING", b.dir.toUpperCase());
+        addBtn("⟳ ROTATE", "go", function () { if (rotatePlaced(b)) renderGenericInspector(); });
+      }
       var pwr = isPowered(b), rd = !!roadNextTo(b);
       addCard("POWER", pwr ? "● Powered (-2⚡)" : "● No Power", pwr ? "ok" : "bad");
       addCard("CAPACITY", activeCrew().length + " / " + beds() + " Colonists");
@@ -2115,7 +2130,7 @@
   var TUT = [
     { id: "hello", title: "Hey boss, welcome back to Mars.", text: "I'm Grok, your colony advisor. This Sample Colony diorama already has roads, power and a habitat ready to explore.", done: function () { return stats.roadsBuilt > 0; } },
     { id: "roads", title: "Pave some roads", text: "Pick <b>Road</b> and drag across open ground. Roads join up by themselves at corners and crossings.", done: function () { return stats.roadsBuilt >= 3; } },
-    { id: "green", title: "A greenhouse for Juno", text: "Place a <b>Greenhouse</b> next to a road. Press <b>R</b> or <b>Rotate</b> to turn its door toward the road.", done: function () { return S.blds.some(function (b) { return b.type === "greenhouse"; }); } },
+    { id: "green", title: "A greenhouse for Juno", text: "Place a <b>Greenhouse</b> next to a road, with its door facing the road.", done: function () { return S.blds.some(function (b) { return b.type === "greenhouse"; }); } },
     { id: "free", title: "The colony is yours", text: "Roads, power, food and chips, all on one landing zone. Build it out your way, boss.", done: function () { return false; } }
   ];
   function tutStep() { while (S.tut < TUT.length - 1 && TUT[S.tut].done()) S.tut++; return TUT[S.tut]; }
@@ -2157,6 +2172,7 @@
 
   // ---------- placement ----------
   function canPlace(type, c, r, dir) {
+    if (FIXED_ORIENTATION) dir = "s";
     var f = footprint(type, dir);
     if (c < 0 || r < 0 || c + f[0] > MW || r + f[1] > MH) return { ok: false, why: "Outside the map" };
     for (var y = r; y < r + f[1]; y++) for (var x = c; x < c + f[0]; x++) {
@@ -2707,6 +2723,41 @@
     if (ui.titleOpen || !S) return;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ S: S, stats: stats, tutSkipped: ui.tutSkipped, ncTutSkipped: ui.ncTutSkipped })); } catch (e) {}
   }
+  // Old saves may hold buildings turned with R / ROT. Put them back to the authored "s" orientation.
+  //   Same-size footprints (Habitat, Solar) just reset. East/west Greenhouse & TerraFab were 2x3; they become
+  //   3x2 again, preferring to stay on their old tiles, trying nearby anchors, and only staying turned if
+  //   nothing fits (drawn upright, fitted inside their saved footprint, never upside down).
+  function settleFixedOrientation(s) {
+    if (!FIXED_ORIENTATION || !s || !Array.isArray(s.blds)) return;
+    var roads = s.roads || {};
+    function occ(b, c, r) {
+      if (!inMap(c, r)) return true;
+      if (roads[key(c, r)]) return true;
+      var sr = s.setupRocket;
+      if (sr && c >= sr.c && r >= sr.r && c < sr.c + 2 && r < sr.r + 2) return true;
+      for (var i = 0; i < s.blds.length; i++) {
+        var o = s.blds[i]; if (o === b) continue;
+        var f = footprint(o.type, o.dir);
+        if (c >= o.c && r >= o.r && c < o.c + f[0] && r < o.r + f[1]) return true;
+      }
+      return false;
+    }
+    function fits(b, c, r) {
+      var f = footprint(b.type, "s");
+      for (var y = r; y < r + f[1]; y++) for (var x = c; x < c + f[0]; x++) if (occ(b, x, y)) return false;
+      return true;
+    }
+    s.blds.forEach(function (b) {
+      if (!b.dir || b.dir === "s") return;
+      var of = footprint(b.type, b.dir), nf = footprint(b.type, "s");
+      if (of[0] === nf[0] && of[1] === nf[1]) { b.dir = "s"; return; }
+      var cands = [[b.c, b.r], [b.c - 1, b.r], [b.c, b.r + 1], [b.c - 1, b.r + 1],
+                   [b.c, b.r - 1], [b.c - 1, b.r - 1], [b.c + 1, b.r], [b.c - 2, b.r]];
+      for (var i = 0; i < cands.length; i++) {
+        if (fits(b, cands[i][0], cands[i][1])) { b.c = cands[i][0]; b.r = cands[i][1]; b.dir = "s"; return; }
+      }
+    });
+  }
   function load() {
     if (qs.get("reset") === "1") { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} return null; }
     try {
@@ -2717,6 +2768,7 @@
         // Old New Colony saves stored the forced tutSkipped=true; the opening calls use their own flag.
         ui.ncTutSkipped = !!j.ncTutSkipped;
         if (!j.S.step1) j.S.step1 = { active: false, stage: "done", catcherId: null, rocketCaught: true, bannerDismissed: true };
+        settleFixedOrientation(j.S);
         (j.S.blds || []).forEach(function (b) { if (ROT.indexOf(b.dir) < 0) b.dir = "s"; normalizeGhSlots(b); if (b.type === "capacitor") { b.energy = Math.max(0, Math.min(CAP_MAX, Number(b.energy) || 0)); } });
         return j.S;
       }
@@ -4088,7 +4140,7 @@
     $("b-power").setAttribute("aria-pressed", ui.overlay ? "true" : "false");
     if ($("b-power2")) $("b-power2").setAttribute("aria-pressed", ui.overlay ? "true" : "false");
     if (colonyOpen) renderColonyPanel();
-    $("b-rotate").disabled = !((ui.tool && canSpin(ui.tool)) || (!ui.tool && selectedSpin()));
+    $("b-rotate").disabled = FIXED_ORIENTATION || !((ui.tool && canSpin(ui.tool)) || (!ui.tool && selectedSpin()));
     $("rot-dir").textContent = (!ui.tool && selectedSpin() ? selectedSpin().dir : ui.dir).toUpperCase();
     document.querySelectorAll("#tools .tool").forEach(function (b) { b.classList.toggle("on", b.dataset.tool === ui.tool); });
     updateSelLabel();
@@ -4111,7 +4163,7 @@
     ui.tool = (ui.tool === t) ? null : t;
     if (ui.tool !== "inspect") closeGh();
     var b = ui.tool && B[ui.tool];
-    $("hint").textContent = !ui.tool ? "Pick a tool to build. Drag with middle or right mouse, or WASD, to pan." : ui.tool === "demolish" ? "Tap a road, conduit or building to remove it (half refund)." : b.name + ": " + b.blurb + (b.rot ? " R rotates." : "");
+    $("hint").textContent = !ui.tool ? "Pick a tool to build. Drag with middle or right mouse, or WASD, to pan." : ui.tool === "demolish" ? "Tap a road, conduit or building to remove it (half refund)." : b.name + ": " + b.blurb + (!FIXED_ORIENTATION && b.rot ? " R rotates." : "");
     hud();
   }
   function selectedSpin() {
@@ -4120,6 +4172,7 @@
     return b && B[b.type] && (B[b.type].spin || B[b.type].rot) ? b : null;
   }
   function rotatePlaced(b) {
+    if (FIXED_ORIENTATION) return false;
     var nd = ROT[(ROT.indexOf(b.dir) + 1) % 4];
     var of = footprint(b.type, b.dir), nf = footprint(b.type, nd);
     if (nf[0] !== of[0] || nf[1] !== of[1]) {
@@ -4136,6 +4189,7 @@
     return true;
   }
   function rotate() {
+    if (FIXED_ORIENTATION) return;
     if (ui.tool && canSpin(ui.tool)) { ui.dir = ROT[(ROT.indexOf(ui.dir) + 1) % 4]; $("rot-dir").textContent = ui.dir.toUpperCase(); return; }
     if (!ui.tool) { var b = selectedSpin(); if (b) rotatePlaced(b); }
   }
