@@ -4,11 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2a1710">
-<title>First Colony v2</title>
+<title>firstCOLONY</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="app.css?v=25">
+<link rel="stylesheet" href="rw-shell.css?v=1">
 </head>
-<body>
+<body class="rw-shell-body">
+<!-- Rosewood OS outer shell: standalone title bar, hidden when seated in a Rosewood OS window -->
+<header class="rw-win-bar" data-rw-standalone-header data-deck-chrome data-deck-drag data-deck-drag-root data-deck-controls="min,max,close">
+  <span class="rw-cart-btn" data-deck-menu data-tip="firstCOLONY menu" aria-label="firstCOLONY menu"><img class="rw-cart-dark" src="assets/icons/dark/firstCOLONY_64.png" alt="" aria-hidden="true"><img class="rw-cart-light" src="assets/icons/light/firstCOLONY_64.png" alt="" aria-hidden="true"></span>
+  <span class="rw-win-title">firstCOLONY</span>
+  <span class="rw-win-drag" data-deck-drag aria-hidden="true"></span>
+  <div data-deck-window-controls></div>
+</header>
 <div id="app">
   <header id="topbar">
     <div class="brand"><i class="fc-badge" aria-hidden="true">FC</i><span class="brand-txt"><b>FIRST COLONY</b><small>MARS · V2</small></span></div>
@@ -449,5 +457,6 @@
 </div>
 <script src="art.js?v=25"></script>
 <script src="game.js?v=26"></script>
+<script src="rw-shell.js?v=1" data-rom-name="firstCOLONY" data-rom-id="elle.fc2"></script>
 </body>
 </html>

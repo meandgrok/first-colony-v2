@@ -92,6 +92,11 @@ class Handler(SimpleHTTPRequestHandler):
             if "/" in rel or "\\" in rel or rel.startswith("."):
                 return str(ROOT / "__nope__")
             return str(SPRITES / rel)
+        if p.startswith("/assets/icons/"):
+            rel = p[len("/assets/icons/"):]
+            if rel not in ("dark/firstCOLONY_64.png", "light/firstCOLONY_64.png"):
+                return str(ROOT / "__nope__")
+            return str(ASSETS / "icons" / rel)
         if p.startswith("/assets/"):
             rel = p[len("/assets/"):]
             if "/" in rel or "\\" in rel or rel.startswith("."):

@@ -1,0 +1,85 @@
+/* Rosewood OS outer shell for a Toys & Games ROM.
+   Only the outer frame and the standalone title bar are dressed. The game canvas and the
+   in-game HUD keep their own look exactly as before. */
+
+:root {
+  --rw-bar: #13161D; --rw-bar-ink: #EFECE4; --rw-bar-edge: rgba(255, 255, 255, 0.07);
+  --rw-beam: linear-gradient(90deg, #2B8F96, #DFB460);
+  --rw-frame-edge: rgba(223, 185, 119, 0.22);
+  --rw-tip: #161A24; --rw-tip-ink: #EFECE4; --rw-tip-edge: rgba(223, 185, 119, 0.34);
+  --rw-tip-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+:root[data-rw-scheme="light"] {
+  --rw-bar: #F2EDE2; --rw-bar-ink: #16191F; --rw-bar-edge: rgba(110, 94, 70, 0.16);
+  --rw-beam: linear-gradient(90deg, #237C82, #9E7830);
+  --rw-frame-edge: rgba(124, 98, 56, 0.26);
+  --rw-tip: #FAF7F0; --rw-tip-ink: #16191F; --rw-tip-edge: rgba(124, 98, 56, 0.32);
+  --rw-tip-shadow: 0 14px 34px rgba(30, 26, 18, 0.16);
+}
+
+/* standalone title bar: quiet luxury, Alice Case name first */
+header.rw-win-bar[data-rw-standalone-header] {
+  position: relative;
+  flex: 0 0 42px;
+  height: 42px !important;
+  min-height: 42px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 0 12px 0 10px !important;
+  box-sizing: border-box;
+  background: var(--dex-role-bar, var(--rw-bar)) !important;
+  color: var(--dex-role-bar-ink, var(--rw-bar-ink)) !important;
+  border-bottom: 1px solid var(--dex-role-bar-edge, var(--rw-bar-edge)) !important;
+  box-shadow: none !important;
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important;
+  user-select: none;
+  z-index: 90;
+}
+header.rw-win-bar[data-rw-standalone-header]::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: var(--dex-role-win-beam, var(--rw-beam));
+  pointer-events: none;
+}
+header.rw-win-bar .rw-cart-btn {
+  width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important;
+}
+header.rw-win-bar .rw-cart-btn img { width: 28px; height: 28px; display: block; object-fit: contain; }
+header.rw-win-bar .rw-cart-btn img.rw-cart-light { display: none; }
+:root[data-rw-scheme="light"] header.rw-win-bar .rw-cart-btn img.rw-cart-dark { display: none; }
+:root[data-rw-scheme="light"] header.rw-win-bar .rw-cart-btn img.rw-cart-light { display: block; }
+header.rw-win-bar .rw-win-title {
+  margin: 0 !important;
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+  color: var(--dex-role-bar-ink, var(--rw-bar-ink)) !important;
+  white-space: nowrap;
+}
+header.rw-win-bar .rw-win-title::after { content: none !important; display: none !important; }
+header.rw-win-bar .rw-win-drag { flex: 1 1 auto; align-self: stretch; }
+header.rw-win-bar .dex-shell-spine, header.rw-win-bar .dex-shell-tape { display: none !important; }
+
+/* hosted in a Rosewood OS window: the host draws the one window bar */
+html[data-rosewood-hosted="true"] header[data-rw-standalone-header],
+html[data-rw-framed="true"] header[data-rw-standalone-header] { display: none !important; }
+
+/* custom Rosewood tooltip for the outer shell (replaces browser title tooltips there) */
+.rw-tooltip {
+  position: fixed; z-index: 2147483000; max-width: 280px; padding: 6px 10px;
+  background: var(--dex-role-tip, var(--rw-tip)); color: var(--dex-role-tip-ink, var(--rw-tip-ink));
+  border: 1px solid var(--dex-role-tip-edge, var(--rw-tip-edge));
+  border-radius: 8px; box-shadow: var(--rw-tip-shadow);
+  font: 500 12px/1.35 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  pointer-events: none; overflow-wrap: anywhere;
+}
+.rw-tooltip[hidden] { display: none; }
+
+/* firstCOLONY: the game keeps its full height under the standalone shell bar */
+body.rw-shell-body { display: flex; flex-direction: column; }
+body.rw-shell-body #app { flex: 1 1 auto; height: auto !important; min-height: 0; }
