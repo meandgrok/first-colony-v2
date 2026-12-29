@@ -1,3 +1,9 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banner/firstcolony-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/banner/firstcolony-banner-light.png">
+  <img alt="firstCOLONY: Build a tiny colony on Mars, one greenhouse at a time." src="docs/banner/firstcolony-banner-light.png" width="100%">
+</picture>
+
 # First Colony v2 · elle.fc2
 
 "Tiny SimCity, Mars objects only." A sibling of the original First Colony (`Maker_ELLE\FIRST-COLONY`, elle.fco, port 43162), which stays untouched. Port 43163, loopback only.
