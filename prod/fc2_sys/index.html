@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2a1710">
 <title>firstCOLONY</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="app.css?v=25">
+<link rel="stylesheet" href="app.css?v=27">
 <link rel="stylesheet" href="rw-shell.css?v=1">
 </head>
 <body class="rw-shell-body">
@@ -22,21 +22,21 @@
     <div class="brand"><i class="fc-badge" aria-hidden="true">FC</i><span class="brand-txt"><b>FIRST COLONY</b><small>MARS · V2</small></span></div>
     <span class="spacer"></span>
     <div class="wells" aria-label="Colony resources">
-      <div class="pill" title="Credits"><i>¢</i><b id="h-credits">0</b></div>
-      <div class="pill" title="Food"><i>❀</i><b id="h-food">0</b></div>
-      <div class="pill" id="h-power-box" title="Power used / produced"><i>⚡</i><b id="h-power">0/0</b></div>
-      <div class="pill" title="Chips"><i>▣</i><b id="h-chips">0</b></div>
-      <div class="pill" title="Colonists / beds"><i>☺</i><b id="h-crew">0/0</b></div>
-      <div class="pill sol" title="Sol"><i>☀</i><small>SOL</small><b id="h-sol">1</b></div>
+      <div class="pill" data-tip="Credits"><i>¢</i><b id="h-credits">0</b></div>
+      <div class="pill" data-tip="Food"><i>❀</i><b id="h-food">0</b></div>
+      <div class="pill" id="h-power-box" data-tip="Power used / produced"><i>⚡</i><b id="h-power">0/0</b></div>
+      <div class="pill" id="h-chips-box" data-tip="Chips: 0 Basic · 0 Etched · 0 Precision"><i>▣</i><b id="h-chips">0</b></div>
+      <div class="pill" data-tip="Colonists / beds"><i>☺</i><b id="h-crew">0/0</b></div>
+      <div class="pill sol" data-tip="Sol"><i>☀</i><small>SOL</small><b id="h-sol">1</b></div>
     </div>
     <span class="spacer"></span>
     <div class="top-actions">
-      <button type="button" id="b-pause" class="hb" title="Pause" aria-pressed="false">❚❚</button>
-      <button type="button" id="b-speed" class="hb speed" title="Speed">1×</button>
-      <button type="button" id="b-orders" class="hb wide" title="Earth orders"><i>◎</i> EARTH ORDERS</button>
-      <button type="button" id="b-save" class="hb wide" title="Save"><i>▣</i> SAVE</button>
-      <button type="button" id="b-new" class="hb wide" title="Colony crew" aria-haspopup="true" aria-expanded="false"><i class="mint-pip" aria-hidden="true"></i> COLONY</button>
-      <button type="button" id="b-settings" class="hb" title="Settings" aria-haspopup="true" aria-expanded="false">⚙</button>
+      <button type="button" id="b-pause" class="hb" data-tip="Pause" aria-pressed="false">❚❚</button>
+      <button type="button" id="b-speed" class="hb speed" data-tip="Speed">1×</button>
+      <button type="button" id="b-orders" class="hb wide" data-tip="Open Earth Chip Market (Sell chips, fulfill contracts, buy Earth supplies)" aria-expanded="false" aria-controls="orders"><i>◎</i> EARTH MARKET <span id="ord-pip" class="ord-pip" hidden></span></button>
+      <button type="button" id="b-save" class="hb wide" data-tip="Save"><i>▣</i> SAVE</button>
+      <button type="button" id="b-new" class="hb wide" data-tip="Colony crew" aria-haspopup="true" aria-expanded="false"><i class="mint-pip" aria-hidden="true"></i> COLONY</button>
+      <button type="button" id="b-settings" class="hb" data-tip="Settings" aria-haspopup="true" aria-expanded="false">⚙</button>
     </div>
   </header>
   <aside id="settings-pop" hidden role="dialog" aria-label="Settings">
@@ -80,7 +80,7 @@
     </div>
     <div class="crew-list" id="crew-list"></div>
     <div class="col-foot">
-      <button type="button" id="col-colony-menu" class="col-link" title="Start a new colony or load the Sample Colony">Colony Menu ›</button>
+      <button type="button" id="col-colony-menu" class="col-link" data-tip="Start a new colony or load the Sample Colony">Colony Menu ›</button>
     </div>
   </aside>
   <main id="stage">
@@ -89,7 +89,7 @@
       <div id="bb-callout" hidden aria-hidden="true"><span class="bbc-dot"></span><span class="bbc-txt">BUILD IN PANEL</span><span class="bbc-arrow">&#8594;</span></div>
 
       <div id="map-hud-right">
-        <button type="button" id="zoom-pill" class="hud-pill" title="Click to cycle zoom tier (1× Map · 2× Interior · 4× Detail)">
+        <button type="button" id="zoom-pill" class="hud-pill" data-tip="Click to cycle zoom tier (1× Map · 2× Interior · 4× Detail)">
           <i class="zp-dot" aria-hidden="true"></i><span id="zoom-tier-txt">1× MAP</span>
         </button>
       </div>
@@ -102,7 +102,7 @@
           <i class="sbl pwr"></i>Powered
           <i class="sbl unp"></i>Unpowered
         </span>
-        <button type="button" id="sb-exit" class="sb-exit" title="Exit slice (P)">EXIT [P]</button>
+        <button type="button" id="sb-exit" class="sb-exit" data-tip="Exit slice (P)">EXIT [P]</button>
       </div>
 
       <nav id="tools" class="console" aria-label="Build console" hidden>
@@ -115,28 +115,28 @@
         </div>
         <div class="console-body">
           <span class="rivet r1" aria-hidden="true"></span><span class="rivet r2" aria-hidden="true"></span>
-          <button type="button" id="b-build-close" class="build-hinge" title="Collapse Build drawer (B or Esc)"><span>BUILD ▾</span><small>[B] CLOSE</small></button>
+          <button type="button" id="b-build-close" class="build-hinge" data-tip="Collapse Build drawer (B or Esc)"><span>BUILD ▾</span><small>[B] CLOSE</small></button>
           <div class="tray" id="tray">
-            <button type="button" class="tool" data-tool="solar" data-cat="power" title="Solar · 70¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="solar" aria-hidden="true"></canvas></span><em>70¢</em></button>
-            <button type="button" class="tool" data-tool="catcher" data-cat="launch" title="Rocket Catcher · 150¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="catcher" aria-hidden="true"></canvas></span><em>150¢</em></button>
-            <button type="button" class="tool" data-tool="conduit" data-cat="power" title="Conduit · 4¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="conduit" aria-hidden="true"></canvas></span><em>4¢</em></button>
-            <button type="button" class="tool" data-tool="capacitor" data-cat="power" title="Capacitor Silo · 50¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="capacitor" aria-hidden="true"></canvas></span><em>50¢</em></button>
-            <button type="button" class="tool" data-tool="road" data-cat="roads" title="Dirt Road · 3¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="road" aria-hidden="true"></canvas></span><em>3¢</em></button>
-            <button type="button" class="tool" data-tool="paved" data-cat="roads" title="Paved Road · 6¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="paved" aria-hidden="true"></canvas></span><em>6¢</em></button>
-            <button type="button" class="tool" data-tool="solopod" data-cat="colony" title="Solo Pod · 30¢ · houses 1"><span class="well"><canvas class="ico" width="48" height="48" data-ico="solopod" aria-hidden="true"></canvas></span><em>30¢</em></button>
-            <button type="button" class="tool" data-tool="habitat" data-cat="colony" title="Habitat · 120¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="habitat" aria-hidden="true"></canvas></span><em>120¢</em></button>
-            <button type="button" class="tool" data-tool="greenhouse" data-cat="colony" title="Greenhouse · 90¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="greenhouse" aria-hidden="true"></canvas></span><em>90¢</em></button>
-            <button type="button" class="tool" data-tool="terrafab" data-cat="colony" title="TerraFab · 180¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="terrafab" aria-hidden="true"></canvas></span><em>180¢</em></button>
-            <button type="button" class="tool demolish" data-tool="demolish" data-cat="all" title="Demolish"><span class="well"><canvas class="ico" width="48" height="48" data-ico="demolish" aria-hidden="true"></canvas></span><em>Demolish</em></button>
+            <button type="button" class="tool" data-tool="solar" data-cat="power" data-tip="Solar · 70¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="solar" aria-hidden="true"></canvas></span><em>70¢</em></button>
+            <button type="button" class="tool" data-tool="catcher" data-cat="launch" data-tip="Rocket Catcher · 150¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="catcher" aria-hidden="true"></canvas></span><em>150¢</em></button>
+            <button type="button" class="tool" data-tool="conduit" data-cat="power" data-tip="Conduit · 4¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="conduit" aria-hidden="true"></canvas></span><em>4¢</em></button>
+            <button type="button" class="tool" data-tool="capacitor" data-cat="power" data-tip="Capacitor Silo · 50¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="capacitor" aria-hidden="true"></canvas></span><em>50¢</em></button>
+            <button type="button" class="tool" data-tool="road" data-cat="roads" data-tip="Dirt Road · 3¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="road" aria-hidden="true"></canvas></span><em>3¢</em></button>
+            <button type="button" class="tool" data-tool="paved" data-cat="roads" data-tip="Paved Road · 6¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="paved" aria-hidden="true"></canvas></span><em>6¢</em></button>
+            <button type="button" class="tool" data-tool="solopod" data-cat="colony" data-tip="Solo Pod · 30¢ · houses 1"><span class="well"><canvas class="ico" width="48" height="48" data-ico="solopod" aria-hidden="true"></canvas></span><em>30¢</em></button>
+            <button type="button" class="tool" data-tool="habitat" data-cat="colony" data-tip="Habitat · 120¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="habitat" aria-hidden="true"></canvas></span><em>120¢</em></button>
+            <button type="button" class="tool" data-tool="greenhouse" data-cat="colony" data-tip="Greenhouse · 90¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="greenhouse" aria-hidden="true"></canvas></span><em>90¢</em></button>
+            <button type="button" class="tool" data-tool="terrafab" data-cat="colony" data-tip="TerraFab · 180¢"><span class="well"><canvas class="ico" width="48" height="48" data-ico="terrafab" aria-hidden="true"></canvas></span><em>180¢</em></button>
+            <button type="button" class="tool demolish" data-tool="demolish" data-cat="all" data-tip="Demolish"><span class="well"><canvas class="ico" width="48" height="48" data-ico="demolish" aria-hidden="true"></canvas></span><em>Demolish</em></button>
           </div>
           <div class="sel-panel">
             <div class="sel-label" id="sel-label">SELECTED: NONE</div>
             <div class="sel-grid">
-              <button type="button" id="b-zout" class="tb" title="Zoom out (−)">−</button>
-              <button type="button" id="b-zin" class="tb" title="Zoom in (+)">+</button>
-              <button type="button" id="b-power" class="tb power" title="Power Grid slice (P)" aria-pressed="false"><i>⚡</i> POWER</button>
-              <button type="button" id="b-fit" class="tb fit" title="Fit map">FIT MAP</button>
-              <button type="button" id="b-drawer-x" class="tb drawer-x" title="Collapse Build drawer (Esc)">✕</button>
+              <button type="button" id="b-zout" class="tb" data-tip="Zoom out (−)">−</button>
+              <button type="button" id="b-zin" class="tb" data-tip="Zoom in (+)">+</button>
+              <button type="button" id="b-power" class="tb power" data-tip="Power Grid slice (P)" aria-pressed="false"><i>⚡</i> POWER</button>
+              <button type="button" id="b-fit" class="tb fit" data-tip="Fit map">FIT MAP</button>
+              <button type="button" id="b-drawer-x" class="tb drawer-x" data-tip="Collapse Build drawer (Esc)">✕</button>
             </div>
           </div>
           <span class="rivet r3" aria-hidden="true"></span><span class="rivet r4" aria-hidden="true"></span>
@@ -144,14 +144,14 @@
       </nav>
 
       <div id="build-dock" class="build-dock" aria-label="Build and map controls">
-        <button type="button" id="b-build" class="build-trigger" title="Build drawer (B)" aria-expanded="false" aria-controls="tools"><span class="bt-label">BUILD</span><span class="key-cap">B</span><span class="bt-chev">▴</span></button>
+        <button type="button" id="b-build" class="build-trigger" data-tip="Build drawer (B)" aria-expanded="false" aria-controls="tools"><span class="bt-label">BUILD</span><span class="key-cap">B</span><span class="bt-chev">▴</span></button>
         <div class="map-util-pill" role="group" aria-label="Map zoom and view">
-          <button type="button" id="b-zout2" class="ub sq" title="Zoom out (−)">−</button>
-          <button type="button" id="b-zin2" class="ub sq" title="Zoom in (+)">+</button>
+          <button type="button" id="b-zout2" class="ub sq" data-tip="Zoom out (−)">−</button>
+          <button type="button" id="b-zin2" class="ub sq" data-tip="Zoom in (+)">+</button>
           <span class="ub-sep" aria-hidden="true"></span>
-          <button type="button" id="b-fit2" class="ub" title="Fit map">FIT</button>
+          <button type="button" id="b-fit2" class="ub" data-tip="Fit map">FIT</button>
           <span class="ub-sep" aria-hidden="true"></span>
-          <button type="button" id="b-power2" class="ub power" title="Power Grid slice (P)" aria-pressed="false">⚡</button>
+          <button type="button" id="b-power2" class="ub power" data-tip="Power Grid slice (P)" aria-pressed="false">⚡</button>
         </div>
       </div>
 
@@ -162,7 +162,7 @@
         </div>
         <h2 id="s1-title">Setup Rocket Inbound</h2>
         <p id="s1-desc"></p>
-        <button type="button" id="s1-more" class="s1-more" title="Show step instructions" aria-expanded="false" aria-controls="s1-desc">i</button>
+        <button type="button" id="s1-more" class="s1-more" data-tip="Show step instructions" aria-expanded="false" aria-controls="s1-desc">i</button>
         <div class="s1-actions" id="s1-actions" hidden>
           <button type="button" id="s1-btn" class="go s1-go"></button>
           <button type="button" id="s1-btn2" class="tb s1-sec" hidden></button>
@@ -172,19 +172,83 @@
       <div id="goal" hidden><span id="goal-text"></span></div>
       <div id="hint">Pick a tool to build. Pan: left-drag with no tool, middle/right-drag, WASD or arrow keys.</div>
 
-      <aside id="orders" class="panel" hidden aria-label="Earth orders">
-        <div class="phead"><b>Earth orders</b><button type="button" id="ord-close" class="x" aria-label="Close">×</button></div>
-        <div class="earth"><span class="earthball"></span><span>Ground Control</span></div>
-        <h3 id="ord-title"></h3>
-        <p id="ord-text"></p>
-        <div class="orow"><span>Chips</span><b id="ord-prog"></b></div>
-        <div class="orow"><span>Pays</span><b id="ord-reward"></b></div>
-        <div class="orow"><span>Rocket</span><b id="ord-rocket"></b></div>
-        <button type="button" id="ord-ship" class="go">Ship order</button>
-        <div class="small">Orders delivered: <b id="ord-count">0</b></div>
-        <div class="ord-sep"></div>
-        <div class="orow"><span>Capacitor bank</span><b id="ord-energy">0⚡</b></div>
-        <button type="button" id="ord-sell-energy" class="tb ord-energy-btn" disabled>Transmit energy to Earth (+0¢)</button>
+      <aside id="orders" class="panel mkt-panel" hidden aria-label="Earth Chip Market">
+        <div class="phead mkt-head">
+          <div class="mkt-head-l">
+            <span class="earthball" aria-hidden="true"></span>
+            <div>
+              <b class="mkt-title">Earth Market</b>
+              <span class="mkt-sub" id="mkt-sol">SOL 1 · ORBITAL EXCHANGE</span>
+            </div>
+          </div>
+          <button type="button" id="ord-close" class="x" data-tip="Close Earth Market" aria-label="Close Earth Market">×</button>
+        </div>
+
+        <div class="mkt-news" id="mkt-news" aria-live="polite">
+          <div class="mkt-news-top">
+            <span class="mkt-news-tag" id="mkt-news-tag">MARKET WIRE</span>
+            <span class="mkt-news-dur" id="mkt-news-dur">Steady</span>
+          </div>
+          <div class="mkt-news-text" id="mkt-news-text">Calm Earth markets: steady demand across all chip grades.</div>
+          <div class="mkt-forecast" id="mkt-forecast" hidden></div>
+        </div>
+
+        <div class="mkt-tabs" role="tablist" aria-label="Earth Market views">
+          <button type="button" id="mkt-tab-sell" class="mkt-tab on" role="tab" aria-selected="true" aria-controls="mkt-pane-sell">Sell Chips</button>
+          <button type="button" id="mkt-tab-buy" class="mkt-tab" role="tab" aria-selected="false" aria-controls="mkt-pane-buy">Buy Supplies <span id="mkt-inbound-badge" class="mkt-badge" hidden>0</span></button>
+        </div>
+
+        <div class="mkt-scroll">
+          <!-- SELL TAB -->
+          <section id="mkt-pane-sell" class="mkt-pane" role="tabpanel" aria-labelledby="mkt-tab-sell">
+            <div class="mkt-sec-head">
+              <span>SPOT CHIP EXCHANGE</span>
+              <span class="mkt-sec-meta" id="mkt-total-stock">0 chips in vault</span>
+            </div>
+            <div id="mkt-spot-list" class="mkt-spot-list"></div>
+
+            <!-- Bonus Earth Contract (inline toggle per HIG 1a) -->
+            <div class="mkt-sec mkt-contract-sec">
+              <div class="mkt-sec-row">
+                <span class="mkt-sec-label">BONUS EARTH CONTRACT</span>
+                <button type="button" id="mkt-contract-toggle" class="mkt-toggle-pill" aria-expanded="true" aria-controls="mkt-contract-body"><span class="tp-ico">−</span> Contract</button>
+              </div>
+              <div id="mkt-contract-body" class="mkt-inline-box">
+                <h3 id="ord-title"></h3>
+                <p id="ord-text"></p>
+                <div class="orow"><span>Chips (uses Basic first)</span><b id="ord-prog"></b></div>
+                <div class="orow"><span>Contract Pays</span><b id="ord-reward"></b></div>
+                <div class="orow"><span>Rocket</span><b id="ord-rocket"></b></div>
+                <button type="button" id="ord-ship" class="mkt-cta">Ship Contract</button>
+                <div class="mkt-contract-foot">Contracts delivered: <b id="ord-count">0</b></div>
+              </div>
+            </div>
+
+            <!-- Capacitor Energy Export -->
+            <div class="mkt-sec mkt-energy-sec">
+              <div class="orow"><span>Capacitor bank</span><b id="ord-energy">0⚡</b></div>
+              <button type="button" id="ord-sell-energy" class="mkt-toggle-pill mkt-energy-btn">Transmit energy to Earth (+0¢)</button>
+              <div id="ord-energy-empty" class="mkt-muted-note" hidden>Charge a Capacitor Silo from surplus solar to sell power to Earth.</div>
+            </div>
+          </section>
+
+          <!-- BUY TAB -->
+          <section id="mkt-pane-buy" class="mkt-pane" role="tabpanel" aria-labelledby="mkt-tab-buy" hidden>
+            <div id="mkt-inv-bar" class="mkt-inv-bar" aria-label="Colony supply inventory"></div>
+            <div id="mkt-rockets-wrap" class="mkt-rockets-wrap" hidden>
+              <div class="mkt-sec-head">
+                <span>INBOUND SUPPLY ROCKETS</span>
+                <span class="mkt-sec-meta" id="mkt-rockets-count">0 in flight</span>
+              </div>
+              <div id="mkt-rockets-list" class="mkt-rockets-list"></div>
+            </div>
+            <div class="mkt-sec-head">
+              <span>EARTH SUPPLY CATALOG</span>
+              <span class="mkt-sec-meta" id="mkt-credits-meta">0¢ available</span>
+            </div>
+            <div id="mkt-buy-list" class="mkt-buy-list"></div>
+          </section>
+        </div>
       </aside>
 
       <section id="grok" class="call grok-call-card" hidden aria-live="polite" aria-label="Incoming call from Adam Grok, Mission Control">
@@ -269,7 +333,7 @@
               <span class="bb-kicker" id="bb-kicker">BUILDER BOX · ASSEMBLY</span>
               <b id="bb-title">Mini Pipe Dream</b>
             </div>
-            <button type="button" id="bb-cancel" class="x" aria-label="Cancel assembly" title="Cancel (Esc)">×</button>
+            <button type="button" id="bb-cancel" class="x" aria-label="Cancel assembly" data-tip="Cancel (Esc)">×</button>
           </div>
           <p class="bb-sub" id="bb-sub">Tap tiles to rotate until power flows from IN to OUT.</p>
           <div class="bb-body" id="bb-body"></div>
@@ -408,6 +472,7 @@
             </div>
             <canvas id="tf-wafer-cv" width="320" height="232" aria-label="Silicon wafer with three concentric alignment rings"></canvas>
             <div class="tf-status-bar" id="tf-status">Operate console dials to align all 3 traces to top UV emitter</div>
+            <div class="tf-grade-bar" id="tf-grade-bar">Forecast: ✦ Precision · 0 extra turns</div>
           </div>
           <div class="insp-subhead">
             <span>APOLLO ROTARY DIALS</span>
@@ -435,6 +500,7 @@
             <div class="insp-card"><span class="ic-k">POWER</span><b id="tf-power-card">● Powered</b></div>
             <div class="insp-card"><span class="ic-k">ROAD</span><b id="tf-road-card">Connected</b></div>
             <div class="insp-card"><span class="ic-k">COLONY CHIPS</span><b id="tf-chips-card">0 ▣ Stock</b></div>
+            <div class="insp-card tf-grades-card"><span class="ic-k">BY GRADE</span><b id="tf-grades-card">0B · 0E · 0P</b></div>
             <div class="insp-card"><span class="ic-k">LASERED HERE</span><b id="tf-lasered-card">0 ✦ Etched</b></div>
             <div class="insp-card"><span class="ic-k">TOTAL MADE</span><b id="tf-total-card">0 ▣ Lifetime</b></div>
           </div>
@@ -455,7 +521,7 @@
   </main>
 </div>
 <script src="art.js?v=25"></script>
-<script src="game.js?v=26"></script>
-<script src="rw-shell.js?v=1" data-rom-name="firstCOLONY" data-rom-id="elle.fc2"></script>
+<script src="game.js?v=28"></script>
+<script src="rw-shell.js?v=2" data-rom-name="firstCOLONY" data-rom-id="elle.fc2"></script>
 </body>
 </html>

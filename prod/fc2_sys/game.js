@@ -47,6 +47,51 @@
   var SOLAR_RADIUS = 3;
   var CAP_MAX = 25;
   var CAP_CREDIT_RATE = 4;
+  var PREFAB_DISCOUNT = 0.35;
+  var CHIP_GRADES = ["basic", "etched", "precision"];
+  var MARKET_GRADES = {
+    basic:     { id: "basic",     name: "Basic",     sym: "▣", base: 26, min: 16, max: 42 },
+    etched:    { id: "etched",    name: "Etched",    sym: "◆", base: 48, min: 30, max: 78 },
+    precision: { id: "precision", name: "Precision", sym: "✦", base: 84, min: 54, max: 138 }
+  };
+  var MARKET_EVENTS = [
+    { id: "fab_shortage",   title: "Earth fab shortage: Precision +40%",     mult: { basic: 1.04, etched: 1.12, precision: 1.40 }, duration: 3, tone: "up" },
+    { id: "relay_rush",     title: "Orbital relay rush: Etched +30%",        mult: { basic: 1.05, etched: 1.30, precision: 1.08 }, duration: 3, tone: "up" },
+    { id: "drone_boom",     title: "Consumer drone boom: Basic +35%",        mult: { basic: 1.35, etched: 1.08, precision: 1.00 }, duration: 2, tone: "up" },
+    { id: "silicon_glut",   title: "Silicon glut on Earth: Basic −25%",      mult: { basic: 0.75, etched: 0.92, precision: 0.98 }, duration: 2, tone: "down" },
+    { id: "tariff_spike",   title: "Cleanroom tariff spike: Precision +35%", mult: { basic: 0.95, etched: 1.15, precision: 1.35 }, duration: 3, tone: "up" },
+    { id: "lunar_dip",      title: "Lunar foundry surplus: Etched −20%",     mult: { basic: 0.94, etched: 0.80, precision: 0.95 }, duration: 2, tone: "down" },
+    { id: "telescope_bid",  title: "Deep-space optics bid: Precision +45%",  mult: { basic: 1.00, etched: 1.10, precision: 1.45 }, duration: 2, tone: "up" },
+    { id: "steady_markets", title: "Calm Earth markets: steady demand",      mult: { basic: 1.00, etched: 1.00, precision: 1.00 }, duration: 2, tone: "flat" }
+  ];
+  var MARKET_CATALOG = [
+    {
+      key: "seeds", name: "Hybrid Mars Seeds", cost: 35, eta: 1, stackable: true, maxQty: 5, grant: 5,
+      meta: "35¢ · 1 sol · +5 seed packets",
+      desc: "Auto-planted in Greenhouses: hybrid crops grow 1.6× faster and harvest +6 food instead of +3."
+    },
+    {
+      key: "prefabs", name: "Prefab Building Parts", cost: 65, eta: 1, stackable: true, maxQty: 5, grant: 2,
+      meta: "65¢ · 1 sol · +2 prefab kits",
+      desc: "Cuts credit cost by 35% on your next building placement (Habitat, TerraFab, Pad, Solar, etc.)."
+    },
+    {
+      key: "rover", name: "Colony Rover Kit", cost: 140, eta: 2, stackable: false, maxOwned: 3, grant: 1,
+      meta: "140¢ · 2 sols · up to 3 rovers",
+      desc: "Deploys an autonomous Mars rover onto your roads. Each rover boosts TerraFab speed +20% and Capacitor charge +15%."
+    },
+    {
+      key: "optics", name: "UV Lithography Optics", cost: 220, eta: 2, stackable: false, maxOwned: 1, grant: 1,
+      meta: "220¢ · 2 sols · colony upgrade",
+      desc: "35% of passive TerraFab chips mint as Etched. Manual Precision etches forgive 1 slipped ring and mint +1 bonus Basic chip."
+    },
+    {
+      key: "weather", name: "Orbital Weather Array Kit", cost: 180, eta: 2, stackable: false, maxOwned: 1, grant: 1,
+      meta: "180¢ · 2 sols · colony upgrade",
+      desc: "Reveals next-sol Earth Market forecasts, adds +2⚡ to every Solar Array, and preps the colony for sandstorms & Arcadia water."
+    }
+  ];
+  var marketUi = { tab: "sell", contractOpen: true, openBuyKey: null, buyQty: {} };
   var INVERT_ZOOM_KEY = "fc2_invert_zoom";
   var invertZoom = false;
   try { invertZoom = localStorage.getItem(INVERT_ZOOM_KEY) === "1"; } catch (e) {}
@@ -157,6 +202,76 @@
     hits: 0, misses: 0, lastResult: ""
   };
 
+  function clampNum(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function seedPriceHistory(base, minP, maxP) {
+    var arr = [], p = base;
+    for (var i = 0; i < 6; i++) {
+      p = clampNum(Math.round(p + (Math.random() - 0.5) * base * 0.14), minP, maxP);
+      arr.push(p);
+    }
+    arr[arr.length - 1] = base;
+    return arr;
+  }
+  function syncChipsTotal(s) {
+    var st = s || S;
+    if (!st) return 0;
+    if (!st.chipStock) st.chipStock = { basic: Math.max(0, Math.floor(st.chips || 0)), etched: 0, precision: 0 };
+    st.chipStock.basic = Math.max(0, Math.floor(st.chipStock.basic || 0));
+    st.chipStock.etched = Math.max(0, Math.floor(st.chipStock.etched || 0));
+    st.chipStock.precision = Math.max(0, Math.floor(st.chipStock.precision || 0));
+    st.chips = st.chipStock.basic + st.chipStock.etched + st.chipStock.precision;
+    return st.chips;
+  }
+  function addChips(grade, n) {
+    if (!S) return;
+    if (!S.chipStock) syncChipsTotal(S);
+    var g = MARKET_GRADES[grade] ? grade : "basic";
+    S.chipStock[g] = Math.max(0, (S.chipStock[g] || 0) + (n || 0));
+    syncChipsTotal(S);
+  }
+  function consumeChipsLowestFirst(n) {
+    if (!S) return false;
+    syncChipsTotal(S);
+    if (S.chips < n) return false;
+    var left = n;
+    for (var i = 0; i < CHIP_GRADES.length && left > 0; i++) {
+      var g = CHIP_GRADES[i];
+      var take = Math.min(S.chipStock[g], left);
+      S.chipStock[g] -= take;
+      left -= take;
+    }
+    syncChipsTotal(S);
+    return true;
+  }
+  function ensureMarketState(s) {
+    if (!s) return s;
+    if (!s.chipStock || typeof s.chipStock !== "object") {
+      s.chipStock = { basic: Math.max(0, Math.floor(s.chips || 0)), etched: 0, precision: 0 };
+    }
+    syncChipsTotal(s);
+    if (!s.market || typeof s.market !== "object") {
+      var hb = seedPriceHistory(MARKET_GRADES.basic.base, MARKET_GRADES.basic.min, MARKET_GRADES.basic.max);
+      var he = seedPriceHistory(MARKET_GRADES.etched.base, MARKET_GRADES.etched.min, MARKET_GRADES.etched.max);
+      var hp = seedPriceHistory(MARKET_GRADES.precision.base, MARKET_GRADES.precision.min, MARKET_GRADES.precision.max);
+      s.market = {
+        prices: { basic: hb[hb.length - 1], etched: he[he.length - 1], precision: hp[hp.length - 1] },
+        prevPrices: { basic: hb[hb.length - 2], etched: he[he.length - 2], precision: hp[hp.length - 2] },
+        history: { basic: hb, etched: he, precision: hp },
+        event: { id: "steady_markets", title: "Calm Earth markets: steady demand", mult: { basic: 1, etched: 1, precision: 1 }, solsLeft: 1, tone: "flat" },
+        nextForecast: null,
+        totalSold: 0,
+        revenue: 0
+      };
+    }
+    if (!s.supplies || typeof s.supplies !== "object") s.supplies = { seeds: 0, prefabs: 0 };
+    s.supplies.seeds = Math.max(0, Math.floor(s.supplies.seeds || 0));
+    s.supplies.prefabs = Math.max(0, Math.floor(s.supplies.prefabs || 0));
+    if (!s.upgrades || typeof s.upgrades !== "object") s.upgrades = { optics: false, weatherReady: false };
+    if (!Array.isArray(s.rovers)) s.rovers = [];
+    if (!Array.isArray(s.supplyRockets)) s.supplyRockets = [];
+    return s;
+  }
+
   function freshBlank() {
     var s = {
       v: 2, mode: "blank", credits: 450, food: 20, chips: 0, sol: 1, solT: 0, eatT: 0, t: 0, speed: 1, paused: false,
@@ -169,7 +284,7 @@
     for (var i = 0; i < 4; i++) {
       s.crew.push({ id: CREW[i].id, c: 12, r: 8, x: 12 * T + 32, y: 8 * T + 32, path: [], wait: 1000 * i, dir: "s", frame: 0, anim: 0, active: false });
     }
-    return s;
+    return ensureMarketState(s);
   }
 
   function freshSample() {
@@ -196,7 +311,7 @@
     conds.push([17, 10]);
     conds.forEach(function (p) { s.conduits[key(p[0], p[1])] = 1; });
     for (var i = 0; i < 4; i++) s.crew.push({ id: CREW[i].id, c: 11, r: 6, x: 11 * T + 32, y: 6 * T + 32, path: [], wait: 1000 * i, dir: "s", frame: 0, anim: 0, active: i < 2 });
-    return s;
+    return ensureMarketState(s);
   }
 
   function key(c, r) { return c + "," + r; }
@@ -337,7 +452,8 @@
   function computePower() {
     var tiles = {}, q = [];
     var solars = S.blds.filter(function (b) { return b.type === "solar"; });
-    power.produced = solars.length * 10;
+    var solarYield = (S && S.upgrades && S.upgrades.weatherReady) ? 12 : 10;
+    power.produced = solars.length * solarYield;
     var cond = {};
     Object.keys(S.conduits).forEach(function (k) { cond[k] = 1; });
     // Buildings act as motherboard IC buses: traces entering one pin can route out another pin
@@ -1757,7 +1873,7 @@
       addCard("POWER", pwr3 ? "● Powered (-1⚡)" : "● No Power", pwr3 ? "ok" : "bad");
       addCard("ORDER", Math.min(S.chips, o.chips) + "/" + o.chips + " chips");
       $("insp-gen-desc").textContent = "Earth's supply rocket lands here to collect chip orders and deliver colony credits.";
-      addBtn("◎ EARTH ORDERS", "tb", function () { $("orders").hidden = false; renderOrders(); });
+      addBtn("◎ EARTH MARKET", "tb", function () { setMarketOpen(true); });
       addBtn("SHIP ORDER", "go", shipOrder, !(S.rocket.state === "landed" && S.chips >= o.chips));
     } else if (kind === "capacitor") {
       var en = Math.max(0, Math.min(CAP_MAX, Number(b.energy) || 0));
@@ -2026,7 +2142,7 @@
     if (S.paused || ui.titleOpen) return;
     dt *= S.speed * SPEED_MULT;
     S.t += dt; S.solT += dt;
-    if (S.solT >= SOL_MS) { S.solT -= SOL_MS; S.sol++; }
+    if (S.solT >= SOL_MS) { S.solT -= SOL_MS; S.sol++; stepMarketSol(); }
 
     // Setup Rocket descent
     if (S.setupRocket && S.setupRocket.state === "descending") {
@@ -2047,12 +2163,12 @@
     var fed = S.food > 0;
     S.blds.forEach(function (b) {
       if (b.type === "greenhouse" && isPowered(b)) {
-        b.slots.forEach(function (s) { if (s && s.stage < 4) { s.t += dt; if (s.t >= GROW_MS) { s.t -= GROW_MS; s.stage++; if (s.stage >= 4) s.t = 0; } } });
+        b.slots.forEach(function (s) { if (s && s.stage < 4) { s.t += s.hybrid ? dt * 1.6 : dt; if (s.t >= GROW_MS) { s.t -= GROW_MS; s.stage++; if (s.stage >= 4) s.t = 0; } } });
       }
       if (b.type === "terrafab") {
         var road = !!roadNextTo(b);
         b.state = !isPowered(b) ? "nopower" : !road ? "noroad" : !workers() ? "nocrew" : !fed ? "hungry" : "working";
-        if (b.state === "working") { b.prog += dt; if (b.prog >= CHIP_MS) { b.prog -= CHIP_MS; S.chips++; stats.chipsMade++; } }
+        if (b.state === "working") { var rMult = 1 + (S.rovers ? S.rovers.length * 0.20 : 0); b.prog += dt * rMult; if (b.prog >= CHIP_MS) { b.prog -= CHIP_MS; var pGrade = (S.upgrades && S.upgrades.optics && Math.random() < 0.35) ? "etched" : "basic"; addChips(pGrade, 1); stats.chipsMade++; if ($("orders") && !$("orders").hidden) renderOrders(); } }
       }
     });
 
@@ -2068,7 +2184,8 @@
       else { chargingCaps.push(b); }
     });
     if (chargingCaps.length > 0 && surplus > 0) {
-      var perSiloRate = (surplus * 0.25) / chargingCaps.length;
+      var capMult = 1 + (S.rovers ? S.rovers.length * 0.15 : 0);
+      var perSiloRate = ((surplus * 0.25) * capMult) / chargingCaps.length;
       chargingCaps.forEach(function (b) {
         b.chargeRate = perSiloRate;
         b.capState = "charging";
@@ -2134,6 +2251,8 @@
         }
       }
     }
+    tickSupplyRockets(dt);
+    tickRovers(dt);
     tickCrew(dt);
   }
 
@@ -2142,7 +2261,7 @@
     { id: "hello", title: "Hey boss, welcome back to Mars.", text: "I'm Grok, your colony advisor. This Sample Colony diorama already has roads, power and a habitat ready to explore.", done: function () { return stats.roadsBuilt > 0; } },
     { id: "roads", title: "Pave some roads", text: "Pick <b>Road</b> and drag across open ground. Roads join up by themselves at corners and crossings.", done: function () { return stats.roadsBuilt >= 3; } },
     { id: "green", title: "A greenhouse for Juno", text: "Place a <b>Greenhouse</b> directly next to a road.", done: function () { return S.blds.some(function (b) { return b.type === "greenhouse"; }); } },
-    { id: "free", title: "The colony is yours", text: "Roads, power, food and chips, all on one landing zone. Build it out your way, boss.", done: function () { return false; } }
+    { id: "free", title: "The colony is yours", text: "Etch <b>Precision chips</b> at TerraFab, ride rising prices in the <b>Earth Market</b>, and order seeds, prefabs and rovers by supply rocket.", done: function () { return false; } }
   ];
   function tutStep() { while (S.tut < TUT.length - 1 && TUT[S.tut].done()) S.tut++; return TUT[S.tut]; }
   var tutShown = -1, tutTimer = 0;
@@ -2166,7 +2285,8 @@
     if (!padBld()) return toast("Build a Rocket Catcher or Landing Pad first.");
     if (S.chips < o.chips) return toast("Need " + (o.chips - S.chips) + " more chips.");
     var pb = padBld();
-    S.chips -= o.chips; S.pendingReward = o.reward;
+    if (!consumeChipsLowestFirst(o.chips)) return toast("Need " + (o.chips - S.chips) + " more chips.");
+    S.pendingReward = o.reward;
     if (pb && pb.type === "catcher") {
       $("orders").hidden = true;
       launchColonyRocket(pb);
@@ -2195,13 +2315,17 @@
       else { if (b) return { ok: false, why: "Blocked" }; if (S.roads[key(x, y)]) return { ok: false, why: "On a road" }; }
     }
     if (type === "paved" && S.roads[key(c, r)] === 1) { return S.credits < UPGRADE_COST ? { ok: false, why: "Need " + UPGRADE_COST + " credits" } : { ok: true, upgrade: true }; }
-    if (S.credits < B[type].cost) return { ok: false, why: "Need " + B[type].cost + " credits" };
+    var effCost = effectiveBuildCost(type);
+    if (S.credits < effCost) return { ok: false, why: "Need " + effCost + " credits" };
     return { ok: true };
   }
   function placeImmediate(type, c, r, dir, quiet) {
     var chk = canPlace(type, c, r, dir);
     if (!chk.ok) { if (!quiet) toast(chk.why); return false; }
-    S.credits -= B[type].cost;
+    var usedPrefab = isBuildingTool(type) && S.supplies && S.supplies.prefabs > 0;
+    var paidCost = effectiveBuildCost(type);
+    S.credits -= paidCost;
+    if (usedPrefab) S.supplies.prefabs--;
     if (type === "road") { S.roads[key(c, r)] = 1; stats.roadsBuilt++; }
     else if (type === "paved") {
       if (chk.upgrade) { S.credits += B.paved.cost - UPGRADE_COST; stats.upgraded = (stats.upgraded || 0) + 1; }
@@ -2216,7 +2340,7 @@
         ui.tool = null;
         toast("Rocket Catcher assembled & armed!");
       } else {
-        toast(B[type].name + " deployed!");
+        toast(B[type].name + " deployed!" + (usedPrefab ? " (Prefab −35%)" : ""));
       }
     }
     computePower(); advanceStep1(); save(); hud();
@@ -2284,7 +2408,7 @@
   function openGh(b) { openInspector("greenhouse", b); }
   function closeGh() { if (ui.insp && ui.insp.kind === "greenhouse") closeInspector(); else ui.selGh = null; }
   function ghBld() { return S.blds.filter(function (b) { return b.id === ui.selGh; })[0]; }
-  function plant(b, i) { if (!b.slots[i]) { b.slots[i] = { stage: 1, t: 0 }; stats.planted++; save(); } }
+  function plant(b, i) { if (!b.slots[i]) { var hyb = !!(S.supplies && S.supplies.seeds > 0); if (hyb) S.supplies.seeds--; b.slots[i] = { stage: 1, t: 0, hybrid: hyb }; stats.planted++; save(); if ($("orders") && !$("orders").hidden) renderOrders(); } }
   function tendSlot(b, i) {
     var s = b.slots[i];
     if (!s || s.stage >= 4) return false;
@@ -2292,7 +2416,7 @@
     if (s.t >= GROW_MS) { s.t -= GROW_MS; s.stage = Math.min(4, s.stage + 1); }
     return true;
   }
-  function harvest(b, i) { var s = b.slots[i]; if (s && s.stage >= 4) { b.slots[i] = null; S.food += 3; stats.harvested++; toast("+3 food"); save(); hud(); } }
+  function harvest(b, i) { var s = b.slots[i]; if (s && s.stage >= 4) { var y = s.hybrid ? 6 : 3; b.slots[i] = null; S.food += y; stats.harvested++; toast("+" + y + " food" + (s.hybrid ? " (Hybrid)" : "")); save(); hud(); } }
   function repairGh(b) {
     var hp = b.hp == null ? 100 : b.hp;
     if (hp >= 100) return;
@@ -2330,18 +2454,19 @@
     $("gh-power").textContent = pwr ? "● Powered · -2⚡" : "● No Power";
     $("gh-power").className = pwr ? "ok" : "bad";
     $("gh-food-stat").textContent = S.food + " ❀";
-    $("gh-growth-note").textContent = pwr ? "Growing (9s/stage)" : "Paused — needs power";
+    var sCnt = (S.supplies && S.supplies.seeds) || 0;
+    $("gh-growth-note").textContent = (pwr ? "Growing (9s/stage)" : "Paused — needs power") + (sCnt > 0 ? (" · " + sCnt + " Hybrid seeds") : "");
     var box = $("gh-slots"); box.innerHTML = "";
     b.slots.forEach(function (s, i) {
       var btn = document.createElement("button"); btn.type = "button"; btn.className = "slot" + (s ? (s.stage >= 4 ? " ripe" : "") : " empty");
       btn.dataset.slot = i;
-      btn.title = "Bed " + (i + 1);
+      btn.setAttribute("data-tip", "Bed " + (i + 1) + (s && s.hybrid ? " · Hybrid (+6 food, 1.6× speed)" : ""));
       var cv = document.createElement("canvas"); cv.width = 64; cv.height = 64; var g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
       g.fillStyle = "#2b1d12"; g.fillRect(0, 0, 64, 64);
       if (s) g.drawImage(A.get("crop_stage_" + s.stage), 0, 0);
       btn.appendChild(cv);
       var lab = document.createElement("span");
-      lab.textContent = !s ? "Plant" : s.stage >= 4 ? "Harvest" : "Stage " + s.stage + "/4";
+      lab.textContent = !s ? ((S.supplies && S.supplies.seeds > 0) ? "Plant ✦" : "Plant") : s.stage >= 4 ? (s.hybrid ? "Harvest +6" : "Harvest") : ((s.hybrid ? "✦ " : "") + "Stage " + s.stage + "/4");
       btn.appendChild(lab);
       btn.addEventListener("click", function () {
         if (!s) plant(b, i);
@@ -2369,6 +2494,24 @@
 
   function tfBld() { return S && S.blds ? S.blds.filter(function (b) { return b.id === ui.selTf && b.type === "terrafab"; })[0] : null; }
 
+  function calcWaferMinClicks(rings) {
+    var total = 0;
+    for (var i = 0; i < 3; i++) {
+      var r = ((rings[i] % TF_STEPS) + TF_STEPS) % TF_STEPS;
+      if (r === 0) continue;
+      total += TF_DIRS[i] === 1 ? (TF_STEPS - r) : r;
+    }
+    return total;
+  }
+  function waferGradeForecast(w) {
+    var rem = calcWaferMinClicks(w.rings);
+    var projectedTotal = (w.clicks || 0) + rem;
+    var minC = w.minClicks != null ? w.minClicks : projectedTotal;
+    var overshoot = Math.max(0, projectedTotal - minC);
+    var tol = (S && S.upgrades && S.upgrades.optics) ? TF_STEPS : 0;
+    var grade = overshoot <= tol ? "precision" : overshoot <= tol + TF_STEPS ? "etched" : "basic";
+    return { grade: grade, overshoot: overshoot, tol: tol };
+  }
   function scrambleTfWafer(w) {
     // Guarantee at least 2 rings start misaligned (never all 0)
     var r0 = 1 + Math.floor(Math.random() * (TF_STEPS - 1));
@@ -2377,6 +2520,8 @@
     if (r2 === 0 && Math.random() < 0.7) r2 = 1 + Math.floor(Math.random() * (TF_STEPS - 1));
     w.rings = [r0, r1, r2];
     w.vis = [r0 * TF_STEP_RAD, r1 * TF_STEP_RAD, r2 * TF_STEP_RAD];
+    w.minClicks = calcWaferMinClicks(w.rings);
+    w.clicks = 0;
     w.etching = false;
     w.etchT = 0;
   }
@@ -2395,13 +2540,26 @@
     var w = ensureTfWafer(b);
     w.etching = true;
     w.etchT = 0;
-    S.chips++;
+    var minC = w.minClicks != null ? w.minClicks : (w.clicks || 1);
+    var overshoot = Math.max(0, (w.clicks || 0) - minC);
+    var tol = (S.upgrades && S.upgrades.optics) ? TF_STEPS : 0;
+    var grade = overshoot <= tol ? "precision" : overshoot <= tol + TF_STEPS ? "etched" : "basic";
+    w.lastGrade = grade;
+    addChips(grade, 1);
     stats.chipsMade++;
+    var bonusTxt = "";
+    if (grade === "precision" && S.upgrades && S.upgrades.optics) {
+      addChips("basic", 1);
+      stats.chipsMade++;
+      bonusTxt = " +1 Basic (Optics)";
+    }
     b.lasered = (b.lasered || 0) + 1;
     hud();
     save();
-    toast("LASER ETCH COMPLETE · +1 MICROCHIP!");
+    var gMeta = MARKET_GRADES[grade];
+    toast(gMeta.name.toUpperCase() + " ETCH COMPLETE · +1 " + gMeta.sym + " " + gMeta.name + " chip" + bonusTxt);
     renderTf();
+    if ($("orders") && !$("orders").hidden) renderOrders();
   }
 
   function rotateTfDial(ringIdx) {
@@ -2412,6 +2570,8 @@
     if (w.etching) return false;
     if (ringIdx < 0 || ringIdx > 2) return false;
     var dir = TF_DIRS[ringIdx];
+    if (w.minClicks == null) w.minClicks = calcWaferMinClicks(w.rings);
+    w.clicks = (w.clicks || 0) + 1;
     w.rings[ringIdx] = (w.rings[ringIdx] + dir + TF_STEPS) % TF_STEPS;
     if (w.rings[0] === 0 && w.rings[1] === 0 && w.rings[2] === 0) {
       fireTfLaser(b);
@@ -2644,7 +2804,9 @@
     $("tf-power-card").className = pwr ? "ok" : "bad";
     $("tf-road-card").textContent = rd ? "Connected" : "No Road";
     $("tf-road-card").className = rd ? "ok" : "bad";
+    var st = (S && S.chipStock) || { basic: S.chips, etched: 0, precision: 0 };
     $("tf-chips-card").textContent = S.chips + " ▣ Stock";
+    if ($("tf-grades-card")) $("tf-grades-card").textContent = st.basic + "B · " + st.etched + "E · " + st.precision + "P";
     $("tf-lasered-card").textContent = (b.lasered || 0) + " ✦ Etched";
     $("tf-total-card").textContent = (stats.chipsMade || 0) + " ▣ Lifetime";
 
@@ -2657,11 +2819,19 @@
     b._tfPwrShown = pwr;
     var sb = $("tf-status");
     sb.className = "tf-status-bar" + (!pwr ? " nopower" : w.etching ? " etching" : "");
+    var lastG = w.lastGrade ? MARKET_GRADES[w.lastGrade] : null;
     sb.textContent = !pwr
       ? "NO POWER — CONNECT POWER LINE · console dials locked"
-      : w.etching
-      ? "LASER ETCH COMPLETE · +1 MICROCHIP"
+      : w.etching && lastG
+      ? (lastG.name.toUpperCase() + " ETCH · +1 " + lastG.sym + " " + lastG.name + " CHIP")
       : "Operate console dials to align all 3 traces to top UV emitter";
+    var gb = $("tf-grade-bar");
+    if (gb) {
+      var fc = waferGradeForecast(w);
+      var fg = MARKET_GRADES[w.etching && w.lastGrade ? w.lastGrade : fc.grade];
+      gb.className = "tf-grade-bar g-" + fg.id;
+      gb.textContent = w.etching ? ("Minted: " + fg.sym + " " + fg.name + " · Earth spot " + (S.market ? S.market.prices[fg.id] : fg.base) + "¢") : ("Forecast: " + fg.sym + " " + fg.name + " · " + (fc.overshoot === 0 ? "optimal alignment" : (fc.overshoot + " extra turn" + (fc.overshoot > 1 ? "s" : ""))));
+    }
 
     for (var i = 0; i < 3; i++) {
       var btn = $("tf-dial-" + i);
@@ -2671,7 +2841,7 @@
         btn.classList.toggle("nopower", !pwr);
         btn.classList.toggle("aligned", pwr && w.rings[i] === 0);
         if (!pwr) btn.setAttribute("aria-disabled", "true"); else btn.removeAttribute("aria-disabled");
-        btn.title = !pwr ? "NO POWER — CONNECT POWER LINE" : "";
+        if (!pwr) btn.setAttribute("data-tip", "NO POWER — CONNECT POWER LINE"); else btn.removeAttribute("data-tip");
       }
       if (knob) {
         knob.style.transform = "rotate(" + (w.rings[i] * 45) + "deg)";
@@ -2680,23 +2850,621 @@
     renderTfWafer();
   }
 
+  // ---------- Earth Chip Market, Supply Rockets & Rovers ----------
+  function effectiveBuildCost(type) {
+    if (!B[type]) return 0;
+    var base = B[type].cost;
+    if (isBuildingTool(type) && S && S.supplies && S.supplies.prefabs > 0) {
+      return Math.max(1, Math.round(base * (1 - PREFAB_DISCOUNT)));
+    }
+    return base;
+  }
+
+  function pickMarketEvent(avoidId) {
+    var pool = MARKET_EVENTS.filter(function (e) { return e.id !== avoidId; });
+    return pool[Math.floor(Math.random() * pool.length)] || MARKET_EVENTS[0];
+  }
+
+  function applyMarketEvent(ev, announce) {
+    if (!S || !S.market) return;
+    S.market.event = {
+      id: ev.id,
+      title: ev.title,
+      mult: Object.assign({}, ev.mult),
+      solsLeft: ev.duration || 2,
+      tone: ev.tone || "flat"
+    };
+    if (announce && ev.tone !== "flat") {
+      toast("Earth Market: " + ev.title);
+    }
+  }
+
+  function stepMarketSol() {
+    ensureMarketState(S);
+    var m = S.market;
+    // Advance active event
+    if (m.event && m.event.solsLeft > 1) {
+      m.event.solsLeft--;
+    } else {
+      var nextEv = m.nextForecast || (Math.random() < 0.72 ? pickMarketEvent(m.event ? m.event.id : "") : MARKET_EVENTS[MARKET_EVENTS.length - 1]);
+      m.nextForecast = null;
+      applyMarketEvent(nextEv, true);
+    }
+    // Pre-roll next event for Weather Array forecasts
+    if (!m.nextForecast && m.event && m.event.solsLeft <= 1) {
+      m.nextForecast = pickMarketEvent(m.event.id);
+    }
+    // Drift each grade's price smoothly toward base * eventMult + gentle noise
+    CHIP_GRADES.forEach(function (g) {
+      var spec = MARKET_GRADES[g];
+      var prev = m.prices[g] || spec.base;
+      m.prevPrices[g] = prev;
+      var mult = (m.event && m.event.mult && m.event.mult[g]) || 1;
+      var target = spec.base * mult;
+      var noise = (Math.random() * 2 - 1) * spec.base * 0.10;
+      var nextP = clampNum(Math.round(prev + (target - prev) * 0.42 + noise), spec.min, spec.max);
+      m.prices[g] = nextP;
+      if (!Array.isArray(m.history[g])) m.history[g] = [prev];
+      m.history[g].push(nextP);
+      if (m.history[g].length > 8) m.history[g].shift();
+    });
+    // Trigger any supply rockets whose arrival sol has been reached
+    (S.supplyRockets || []).forEach(function (r) {
+      if (r.state === "transit" && S.sol >= r.arrivalSol) {
+        r.state = "descending";
+        r.k = 0;
+        toast("Supply rocket entering Mars atmosphere!");
+      }
+    });
+    hud();
+    if ($("orders") && !$("orders").hidden) renderOrders();
+    save();
+  }
+
+  function sellChipGrade(grade, count) {
+    ensureMarketState(S);
+    if (!MARKET_GRADES[grade]) return false;
+    var avail = S.chipStock[grade] || 0;
+    var qty = Math.min(avail, Math.max(0, Math.floor(count || 0)));
+    if (qty < 1) return false;
+    var price = S.market.prices[grade] || MARKET_GRADES[grade].base;
+    var payout = qty * price;
+    S.chipStock[grade] -= qty;
+    syncChipsTotal(S);
+    S.credits += payout;
+    S.market.totalSold = (S.market.totalSold || 0) + qty;
+    S.market.revenue = (S.market.revenue || 0) + payout;
+    toast("Sold " + qty + " " + MARKET_GRADES[grade].name + " chip" + (qty > 1 ? "s" : "") + " for +" + payout + "¢!");
+    hud();
+    renderOrders();
+    if (ui.insp && ui.insp.kind === "terrafab") renderTf();
+    save();
+    return true;
+  }
+
+  function findSupplyLandingSpot() {
+    var pb = padBld();
+    if (pb) {
+      if (S.rocket.state !== "landed") return { c: pb.c + 1, r: pb.r + 1 };
+      var adj = [[pb.c - 2, pb.r + 1], [pb.c + 3, pb.r + 1], [pb.c + 1, pb.r - 2], [pb.c + 1, pb.r + 3]];
+      for (var i = 0; i < adj.length; i++) {
+        var ac = adj[i][0], ar = adj[i][1];
+        if (inMap(ac, ar) && !bldAt(ac, ar)) return { c: ac, r: ar };
+      }
+      return { c: pb.c + 1, r: pb.r + 1 };
+    }
+    var cx = 12, cy = 8;
+    for (var rad = 0; rad <= 8; rad++) {
+      for (var dr = -rad; dr <= rad; dr++) {
+        for (var dc = -rad; dc <= rad; dc++) {
+          var tc = cx + dc, tr = cy + dr;
+          if (!inMap(tc, tr) || tc < 1 || tr < 1 || tc >= MW - 1 || tr >= MH - 1) continue;
+          if (!bldAt(tc, tr) && !onSetupRocket(tc, tr) && !S.roads[key(tc, tr)]) return { c: tc, r: tr };
+        }
+      }
+    }
+    return { c: 12, r: 8 };
+  }
+
+  function countPendingCatalog(itemKey) {
+    var n = 0;
+    (S.supplyRockets || []).forEach(function (r) {
+      if (r.state === "landed") return;
+      (r.items || []).forEach(function (it) { if (it.key === itemKey) n += (it.qty || 1); });
+    });
+    return n;
+  }
+
+  function catalogItemOwned(itemKey) {
+    if (!S) return 0;
+    if (itemKey === "rover") return (S.rovers ? S.rovers.length : 0) + countPendingCatalog("rover");
+    if (itemKey === "optics") return (S.upgrades && S.upgrades.optics ? 1 : 0) + countPendingCatalog("optics");
+    if (itemKey === "weather") return (S.upgrades && S.upgrades.weatherReady ? 1 : 0) + countPendingCatalog("weather");
+    return 0;
+  }
+
+  function orderSupplyItem(itemKey, qty) {
+    ensureMarketState(S);
+    var item = MARKET_CATALOG.filter(function (x) { return x.key === itemKey; })[0];
+    if (!item) return false;
+    var q = item.stackable ? clampNum(Math.floor(qty || 1), 1, item.maxQty || 5) : 1;
+    if (!item.stackable && item.maxOwned && catalogItemOwned(itemKey) >= item.maxOwned) {
+      toast(item.name + " limit reached.");
+      return false;
+    }
+    var totalCost = item.cost * q;
+    if (S.credits < totalCost) {
+      toast("Need " + totalCost + "¢ for " + item.name + ".");
+      return false;
+    }
+    S.credits -= totalCost;
+    var spot = findSupplyLandingSpot();
+    var arrivalSol = S.sol + item.eta;
+    S.supplyRockets.push({
+      id: "sr-" + Date.now() + "-" + Math.floor(Math.random() * 999),
+      items: [{ key: item.key, name: item.name, qty: q, grant: item.grant * q }],
+      launchSol: S.sol,
+      arrivalSol: arrivalSol,
+      state: "transit",
+      k: 0,
+      landedT: 0,
+      targetC: spot.c,
+      targetR: spot.r
+    });
+    marketUi.openBuyKey = null;
+    toast("Supply rocket launched! " + item.name + (q > 1 ? " ×" + q : "") + " · ETA Sol " + arrivalSol);
+    hud();
+    renderOrders();
+    save();
+    return true;
+  }
+
+  function spawnColonyRover(c, r) {
+    var roadKeys = Object.keys(S.roads || {});
+    var startC = c, startR = r;
+    if (roadKeys.length > 0) {
+      var pick = roadKeys[Math.floor(Math.random() * roadKeys.length)].split(",").map(Number);
+      startC = pick[0]; startR = pick[1];
+    }
+    S.rovers.push({
+      id: "rv-" + (S.rovers.length + 1),
+      c: startC, r: startR,
+      x: startC * T + 32, y: startR * T + 32,
+      tx: startC * T + 32, ty: startR * T + 32,
+      dir: "e", wait: 0
+    });
+  }
+
+  function unpackSupplyRocket(rk) {
+    var labels = [];
+    (rk.items || []).forEach(function (it) {
+      if (it.key === "seeds") {
+        S.supplies.seeds += it.grant;
+        labels.push("+" + it.grant + " Hybrid Seeds");
+      } else if (it.key === "prefabs") {
+        S.supplies.prefabs += it.grant;
+        labels.push("+" + it.grant + " Prefab Kits");
+      } else if (it.key === "rover") {
+        for (var i = 0; i < it.grant; i++) spawnColonyRover(rk.targetC, rk.targetR);
+        labels.push("Colony Rover deployed");
+      } else if (it.key === "optics") {
+        S.upgrades.optics = true;
+        labels.push("UV Lithography Optics installed");
+      } else if (it.key === "weather") {
+        S.upgrades.weatherReady = true;
+        computePower();
+        labels.push("Orbital Weather Array online (+2⚡/Solar)");
+      }
+    });
+    toast("Supply rocket landed! " + labels.join(", ") + ".");
+    hud();
+    if ($("orders") && !$("orders").hidden) renderOrders();
+    if (ui.insp && ui.insp.kind === "greenhouse") renderGh();
+    if (ui.insp && ui.insp.kind === "terrafab") renderTf();
+    save();
+  }
+
+  function tickSupplyRockets(dt) {
+    if (!S || !Array.isArray(S.supplyRockets) || !S.supplyRockets.length) return;
+    var keep = [];
+    S.supplyRockets.forEach(function (rk) {
+      if (rk.state === "descending") {
+        rk.k = Math.min(1, (rk.k || 0) + dt / 2400);
+        if (rk.k >= 1) {
+          rk.state = "landed";
+          rk.landedT = 0;
+          unpackSupplyRocket(rk);
+        }
+        keep.push(rk);
+      } else if (rk.state === "landed") {
+        rk.landedT = (rk.landedT || 0) + dt;
+        if (rk.landedT < 4500) keep.push(rk);
+      } else {
+        keep.push(rk);
+      }
+    });
+    S.supplyRockets = keep;
+  }
+
+  function tickRovers(dt) {
+    if (!S || !Array.isArray(S.rovers) || !S.rovers.length) return;
+    var speed = 46 * (dt / 1000);
+    S.rovers.forEach(function (rv) {
+      var dx = rv.tx - rv.x, dy = rv.ty - rv.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist > speed) {
+        rv.x += (dx / dist) * speed;
+        rv.y += (dy / dist) * speed;
+        if (Math.abs(dx) > Math.abs(dy)) rv.dir = dx > 0 ? "e" : "w";
+        else rv.dir = dy > 0 ? "s" : "n";
+      } else {
+        rv.x = rv.tx; rv.y = rv.ty;
+        rv.c = Math.floor(rv.x / T); rv.r = Math.floor(rv.y / T);
+        var nb = neighbors4(rv.c, rv.r).filter(function (p) { return S.roads[key(p[0], p[1])]; });
+        if (!nb.length) nb = neighbors4(rv.c, rv.r).filter(function (p) { return inMap(p[0], p[1]) && !bldAt(p[0], p[1]); });
+        if (nb.length) {
+          var next = nb[Math.floor(Math.random() * nb.length)];
+          rv.tx = next[0] * T + 32;
+          rv.ty = next[1] * T + 32;
+        }
+      }
+    });
+  }
+
+  function drawRovers(g) {
+    if (!S || !Array.isArray(S.rovers) || !S.rovers.length) return;
+    S.rovers.forEach(function (rv) {
+      g.save();
+      g.translate(Math.round(rv.x), Math.round(rv.y));
+      g.fillStyle = "rgba(10, 6, 4, 0.36)";
+      g.beginPath(); g.ellipse(0, 5, 11, 6, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#1f1d1c";
+      g.fillRect(-10, -7, 5, 3); g.fillRect(5, -7, 5, 3);
+      g.fillRect(-10, 4, 5, 3); g.fillRect(5, 4, 5, 3);
+      g.fillStyle = "#e6d8be";
+      g.fillRect(-8, -5, 16, 10);
+      g.strokeStyle = "#5c452a"; g.lineWidth = 1.2;
+      g.strokeRect(-8, -5, 16, 10);
+      g.fillStyle = "#2b4d78";
+      g.fillRect(-5, -3, 7, 6);
+      g.fillStyle = "#6fe8ff";
+      g.fillRect(4, -2, 3, 4);
+      g.restore();
+    });
+  }
+
+  function drawSupplyRockets(g) {
+    if (!S || !Array.isArray(S.supplyRockets) || !S.supplyRockets.length) return;
+    S.supplyRockets.forEach(function (rk) {
+      if (rk.state !== "descending" && rk.state !== "landed") return;
+      var cx = (rk.targetC + 0.5) * T;
+      var cy = (rk.targetR + 0.5) * T;
+      var k = rk.state === "descending" ? clampNum(rk.k || 0, 0, 1) : 1;
+      var off = rk.state === "descending" ? -(1 - k) * (1 - k) * 420 : 0;
+      g.save();
+      var pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.01);
+      g.strokeStyle = rk.state === "landed" ? "rgba(240, 201, 117, 0.75)" : ("rgba(111, 232, 255, " + (0.45 + 0.35 * pulse) + ")");
+      g.lineWidth = 2;
+      g.beginPath();
+      g.ellipse(cx, cy + 8, 28 + (1 - k) * 14, 14 + (1 - k) * 6, 0, 0, Math.PI * 2);
+      g.stroke();
+      if ((rk.state === "descending" && k > 0.55) || (rk.state === "landed" && (rk.landedT || 0) < 1600)) {
+        var dustK = rk.state === "descending" ? (k - 0.55) / 0.45 : (1 - (rk.landedT || 0) / 1600);
+        g.fillStyle = "rgba(218, 146, 94, " + (0.42 * dustK) + ")";
+        g.beginPath();
+        g.ellipse(cx, cy + 10, 22 + dustK * 36, 10 + dustK * 14, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      if (rk.state === "descending") {
+        var fl = 20 + (Math.floor(performance.now() / 65) % 2) * 8;
+        g.fillStyle = "rgba(255, 145, 45, 0.85)";
+        g.beginPath();
+        g.moveTo(cx - 10, cy + off + 8);
+        g.lineTo(cx + 10, cy + off + 8);
+        g.lineTo(cx, cy + off + 8 + fl);
+        g.closePath();
+        g.fill();
+        g.fillStyle = "rgba(255, 236, 150, 0.92)";
+        g.beginPath();
+        g.moveTo(cx - 5, cy + off + 8);
+        g.lineTo(cx + 5, cy + off + 8);
+        g.lineTo(cx, cy + off + 8 + fl * 0.62);
+        g.closePath();
+        g.fill();
+      }
+      var spr = A.get("prop_setup_rocket");
+      var fade = rk.state === "landed" && (rk.landedT || 0) > 3200 ? Math.max(0, 1 - ((rk.landedT - 3200) / 1300)) : 1;
+      g.globalAlpha = fade;
+      if (spr) {
+        g.drawImage(spr, Math.round(cx - 42), Math.round(cy + off - 72), 84, 84);
+      } else {
+        g.fillStyle = "#e8dfd2";
+        g.fillRect(cx - 12, cy + off - 44, 24, 46);
+      }
+      if (rk.state === "landed") {
+        g.fillStyle = "rgba(21, 18, 16, 0.88)";
+        g.fillRect(cx - 46, cy - 86, 92, 18);
+        g.strokeStyle = "#e5c68b"; g.lineWidth = 1;
+        g.strokeRect(cx - 46, cy - 86, 92, 18);
+        g.fillStyle = "#f4ece0";
+        g.font = "bold 10px system-ui, sans-serif";
+        g.textAlign = "center";
+        g.fillText("SUPPLY LANDED", cx, cy - 73);
+      }
+      g.restore();
+    });
+  }
+
+  function buildSparklineSvg(values, trendCls) {
+    var arr = Array.isArray(values) && values.length >= 2 ? values : [1, 1];
+    var minV = Math.min.apply(null, arr), maxV = Math.max.apply(null, arr);
+    var span = Math.max(1, maxV - minV);
+    var W = 58, H = 20, pad = 2;
+    var pts = arr.map(function (v, idx) {
+      var x = pad + (idx / (arr.length - 1)) * (W - pad * 2);
+      var y = H - pad - ((v - minV) / span) * (H - pad * 2);
+      return x.toFixed(1) + "," + y.toFixed(1);
+    }).join(" ");
+    var lastPt = pts.split(" ").pop().split(",");
+    var stroke = trendCls === "up" ? "var(--mkt-up)" : trendCls === "down" ? "var(--mkt-down)" : "var(--mkt-flat)";
+    return '<svg class="mkt-spark" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' +
+      '<polyline fill="none" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '"/>' +
+      '<circle cx="' + lastPt[0] + '" cy="' + lastPt[1] + '" r="2.2" fill="' + stroke + '"/>' +
+      '</svg>';
+  }
+
+  function setMarketOpen(open, tab) {
+    var el = $("orders");
+    if (!el) return;
+    if (tab === "sell" || tab === "buy") marketUi.tab = tab;
+    el.hidden = !open;
+    if ($("b-orders")) $("b-orders").setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) renderOrders();
+  }
+
   function renderOrders() {
+    if (!S) return;
+    ensureMarketState(S);
+    var m = S.market;
+    var ev = m.event || { title: "Calm Earth markets: steady demand", solsLeft: 1, tone: "flat" };
+
+    if ($("mkt-sol")) $("mkt-sol").textContent = "SOL " + S.sol + " · ORBITAL EXCHANGE";
+    var newsEl = $("mkt-news");
+    if (newsEl) newsEl.className = "mkt-news " + (ev.tone || "flat");
+    if ($("mkt-news-tag")) $("mkt-news-tag").textContent = ev.tone === "up" ? "DEMAND SPIKE" : ev.tone === "down" ? "PRICE DIP" : "MARKET WIRE";
+    if ($("mkt-news-dur")) $("mkt-news-dur").textContent = ev.tone === "flat" ? "Steady" : (ev.solsLeft + " sol" + (ev.solsLeft === 1 ? "" : "s") + " left");
+    if ($("mkt-news-text")) $("mkt-news-text").textContent = ev.title;
+
+    var fcEl = $("mkt-forecast");
+    if (fcEl) {
+      if (S.upgrades && S.upgrades.weatherReady) {
+        var nextEv = m.nextForecast || pickMarketEvent(ev.id);
+        m.nextForecast = nextEv;
+        fcEl.hidden = false;
+        fcEl.textContent = "Forecast (Weather Array): Next shift → " + nextEv.title;
+      } else {
+        fcEl.hidden = true;
+      }
+    }
+
+    var inFlight = (S.supplyRockets || []).filter(function (r) { return r.state === "transit" || r.state === "descending"; });
+    var tabSell = $("mkt-tab-sell"), tabBuy = $("mkt-tab-buy");
+    var paneSell = $("mkt-pane-sell"), paneBuy = $("mkt-pane-buy");
+    if (tabSell && tabBuy && paneSell && paneBuy) {
+      var isSell = marketUi.tab !== "buy";
+      tabSell.classList.toggle("on", isSell);
+      tabSell.setAttribute("aria-selected", isSell ? "true" : "false");
+      tabBuy.classList.toggle("on", !isSell);
+      tabBuy.setAttribute("aria-selected", !isSell ? "true" : "false");
+      paneSell.hidden = !isSell;
+      paneBuy.hidden = isSell;
+    }
+    var ibBadge = $("mkt-inbound-badge");
+    if (ibBadge) {
+      ibBadge.hidden = inFlight.length < 1;
+      ibBadge.textContent = String(inFlight.length);
+    }
+
+    if ($("mkt-total-stock")) $("mkt-total-stock").textContent = S.chips + " chip" + (S.chips === 1 ? "" : "s") + " in vault";
+    var spotBox = $("mkt-spot-list");
+    if (spotBox) {
+      spotBox.innerHTML = "";
+      CHIP_GRADES.forEach(function (g) {
+        var spec = MARKET_GRADES[g];
+        var qty = S.chipStock[g] || 0;
+        var price = m.prices[g] || spec.base;
+        var prev = m.prevPrices[g] || price;
+        var pct = prev > 0 ? Math.round(((price - prev) / prev) * 100) : 0;
+        var cls = pct > 0 ? "up" : pct < 0 ? "down" : "flat";
+        var arrow = pct > 0 ? ("▲ +" + pct + "%") : pct < 0 ? ("▼ " + pct + "%") : "• 0%";
+
+        var row = document.createElement("div");
+        row.className = "mkt-grade-row g-" + g;
+        row.innerHTML =
+          '<div class="mkt-grade-top">' +
+            '<div class="mkt-grade-id">' +
+              '<span class="mkt-grade-sym" aria-hidden="true">' + spec.sym + '</span>' +
+              '<div><span class="mkt-grade-name">' + spec.name + '</span><span class="mkt-grade-stock">' + qty + ' in vault</span></div>' +
+            '</div>' +
+            buildSparklineSvg(m.history[g], cls) +
+            '<div class="mkt-price-col"><span class="mkt-price-val">' + price + '¢</span><span class="mkt-delta ' + cls + '">' + arrow + '</span></div>' +
+          '</div>';
+
+        var acts = document.createElement("div");
+        acts.className = "mkt-grade-actions";
+        if (qty < 1) {
+          var emp = document.createElement("span");
+          emp.className = "mkt-empty-stock";
+          emp.textContent = g === "basic" ? "Produce in TerraFab to sell" : "Align wafer dials in TerraFab";
+          acts.appendChild(emp);
+        } else {
+          var b1 = document.createElement("button");
+          b1.type = "button";
+          b1.className = "mkt-toggle-pill";
+          b1.textContent = "Sell 1 (+" + price + "¢)";
+          b1.addEventListener("click", function () { sellChipGrade(g, 1); });
+          acts.appendChild(b1);
+          if (qty >= 2) {
+            var bAll = document.createElement("button");
+            bAll.type = "button";
+            bAll.className = "mkt-cta";
+            bAll.textContent = "Sell All " + qty + " (+" + (qty * price) + "¢)";
+            bAll.addEventListener("click", function () { sellChipGrade(g, qty); });
+            acts.appendChild(bAll);
+          }
+        }
+        row.appendChild(acts);
+        spotBox.appendChild(row);
+      });
+    }
+
     var o = curOrder();
+    var cToggle = $("mkt-contract-toggle"), cBody = $("mkt-contract-body");
+    if (cToggle && cBody) {
+      cToggle.setAttribute("aria-expanded", marketUi.contractOpen ? "true" : "false");
+      cToggle.innerHTML = '<span class="tp-ico">' + (marketUi.contractOpen ? "−" : "+") + '</span> Contract';
+      cBody.hidden = !marketUi.contractOpen;
+    }
     $("ord-title").textContent = o.title;
     $("ord-text").innerHTML = o.text;
     $("ord-prog").textContent = Math.min(S.chips, o.chips) + " / " + o.chips + " chips";
     $("ord-reward").textContent = o.reward + " credits";
     var st = S.rocket.state;
     $("ord-rocket").textContent = st === "landed" ? (padBld() ? "Rocket on the pad" : "No landing pad") : st === "orbit" ? "In orbit — catch first rocket" : st === "launching" ? "Launching…" : st === "away" ? "On the way to Earth…" : "Descending…";
-    $("ord-ship").disabled = !(st === "landed" && S.chips >= o.chips && padBld());
+    var canShip = !!(st === "landed" && S.chips >= o.chips && padBld());
+    $("ord-ship").hidden = !canShip;
+    $("ord-ship").disabled = !canShip;
     $("ord-count").textContent = S.orderDone;
+
     var totEn = 0;
     S.blds.forEach(function (b) { if (b.type === "capacitor") totEn += Math.floor(b.energy || 0); });
     if ($("ord-energy")) $("ord-energy").textContent = totEn + "⚡";
     if ($("ord-sell-energy")) {
       var pay = totEn * CAP_CREDIT_RATE;
       $("ord-sell-energy").textContent = "Transmit energy to Earth (+" + pay + "¢)";
+      $("ord-sell-energy").hidden = totEn < 1;
       $("ord-sell-energy").disabled = totEn < 1;
+    }
+    if ($("ord-energy-empty")) $("ord-energy-empty").hidden = totEn >= 1;
+
+    var invBar = $("mkt-inv-bar");
+    if (invBar) {
+      invBar.innerHTML =
+        '<span class="mkt-inv-chip">❀ Seeds: ' + (S.supplies.seeds || 0) + '</span>' +
+        '<span class="mkt-inv-chip">▦ Prefabs: ' + (S.supplies.prefabs || 0) + '</span>' +
+        '<span class="mkt-inv-chip">◈ Rovers: ' + (S.rovers ? S.rovers.length : 0) + '/3</span>' +
+        (S.upgrades.optics ? '<span class="mkt-inv-chip">✦ Optics</span>' : '') +
+        (S.upgrades.weatherReady ? '<span class="mkt-inv-chip">☀ Weather Array</span>' : '');
+    }
+
+    var rkWrap = $("mkt-rockets-wrap"), rkList = $("mkt-rockets-list"), rkCnt = $("mkt-rockets-count");
+    if (rkWrap && rkList) {
+      rkWrap.hidden = inFlight.length < 1;
+      if (rkCnt) rkCnt.textContent = inFlight.length + " in flight";
+      rkList.innerHTML = "";
+      inFlight.forEach(function (rk) {
+        var card = document.createElement("div");
+        card.className = "mkt-rocket-card";
+        var summary = (rk.items || []).map(function (it) { return it.name + (it.qty > 1 ? " ×" + it.qty : ""); }).join(", ");
+        var left = Math.max(0, rk.arrivalSol - S.sol);
+        var etaTxt = rk.state === "descending" ? "Landing now!" : ("Sol " + rk.arrivalSol + " · " + left + " sol" + (left === 1 ? "" : "s"));
+        card.innerHTML = '<span>' + summary + '</span><span class="mkt-rocket-eta">' + etaTxt + '</span>';
+        rkList.appendChild(card);
+      });
+    }
+
+    if ($("mkt-credits-meta")) $("mkt-credits-meta").textContent = S.credits + "¢ available";
+    var buyBox = $("mkt-buy-list");
+    if (buyBox) {
+      buyBox.innerHTML = "";
+      MARKET_CATALOG.forEach(function (item) {
+        var card = document.createElement("div");
+        card.className = "mkt-buy-card";
+        var owned = catalogItemOwned(item.key);
+        var maxed = !item.stackable && item.maxOwned && owned >= item.maxOwned;
+        var isOpen = marketUi.openBuyKey === item.key && !maxed;
+
+        var head = document.createElement("div");
+        head.className = "mkt-buy-head";
+        var info = document.createElement("div");
+        info.innerHTML = '<span class="mkt-buy-name">' + item.name + '</span><span class="mkt-buy-meta">' + item.meta + '</span>';
+        head.appendChild(info);
+
+        if (maxed) {
+          var tag = document.createElement("span");
+          tag.className = "mkt-owned-tag";
+          tag.textContent = item.maxOwned > 1 ? ("Maxed (" + owned + "/" + item.maxOwned + ")") : "Installed";
+          head.appendChild(tag);
+        } else {
+          var tog = document.createElement("button");
+          tog.type = "button";
+          tog.className = "mkt-toggle-pill";
+          tog.setAttribute("aria-expanded", isOpen ? "true" : "false");
+          tog.innerHTML = '<span class="tp-ico">' + (isOpen ? "−" : "+") + '</span> ' + (isOpen ? "Close" : "Order");
+          tog.addEventListener("click", function () {
+            marketUi.openBuyKey = isOpen ? null : item.key;
+            if (!marketUi.buyQty[item.key]) marketUi.buyQty[item.key] = 1;
+            renderOrders();
+          });
+          head.appendChild(tog);
+        }
+        card.appendChild(head);
+
+        var desc = document.createElement("p");
+        desc.className = "mkt-buy-desc";
+        desc.textContent = item.desc;
+        card.appendChild(desc);
+
+        if (isOpen) {
+          var qty = item.stackable ? clampNum(marketUi.buyQty[item.key] || 1, 1, item.maxQty || 5) : 1;
+          var totalCost = item.cost * qty;
+          var canBuy = S.credits >= totalCost;
+          var form = document.createElement("div");
+          form.className = "mkt-inline-form";
+
+          if (item.stackable) {
+            var qRow = document.createElement("div");
+            qRow.className = "mkt-qty-row";
+            qRow.innerHTML = '<span>Packs (+' + (item.grant * qty) + ' total)</span>';
+            var step = document.createElement("div");
+            step.className = "mkt-stepper";
+            var bMinus = document.createElement("button");
+            bMinus.type = "button"; bMinus.className = "mkt-step-btn"; bMinus.textContent = "−";
+            bMinus.setAttribute("aria-label", "Decrease quantity");
+            bMinus.addEventListener("click", function () { marketUi.buyQty[item.key] = Math.max(1, qty - 1); renderOrders(); });
+            var qVal = document.createElement("span");
+            qVal.className = "mkt-step-val"; qVal.textContent = String(qty);
+            var bPlus = document.createElement("button");
+            bPlus.type = "button"; bPlus.className = "mkt-step-btn"; bPlus.textContent = "+";
+            bPlus.setAttribute("aria-label", "Increase quantity");
+            bPlus.addEventListener("click", function () { marketUi.buyQty[item.key] = Math.min(item.maxQty || 5, qty + 1); renderOrders(); });
+            step.appendChild(bMinus); step.appendChild(qVal); step.appendChild(bPlus);
+            qRow.appendChild(step);
+            form.appendChild(qRow);
+          }
+
+          var sum = document.createElement("div");
+          sum.className = "mkt-form-summary";
+          sum.innerHTML = '<span>Rocket ETA: <b>Sol ' + (S.sol + item.eta) + '</b> (' + item.eta + ' sol' + (item.eta > 1 ? 's' : '') + ')</span><span>Total: <b>' + totalCost + '¢</b></span>';
+          form.appendChild(sum);
+
+          if (canBuy) {
+            var launchBtn = document.createElement("button");
+            launchBtn.type = "button";
+            launchBtn.className = "mkt-cta";
+            launchBtn.textContent = "Launch Supply Rocket (−" + totalCost + "¢)";
+            launchBtn.addEventListener("click", function () { orderSupplyItem(item.key, qty); });
+            form.appendChild(launchBtn);
+          } else {
+            var shortEl = document.createElement("div");
+            shortEl.className = "mkt-shortfall";
+            shortEl.textContent = "Need " + (totalCost - S.credits) + "¢ more — sell chips on the Sell tab.";
+            form.appendChild(shortEl);
+          }
+          card.appendChild(form);
+        }
+        buyBox.appendChild(card);
+      });
     }
   }
   function sellCapacitorEnergy(b) {
@@ -2829,7 +3597,7 @@
         if (!j.S.step1) j.S.step1 = { active: false, stage: "done", catcherId: null, rocketCaught: true, bannerDismissed: true };
         settleFixedOrientation(j.S);
         (j.S.blds || []).forEach(function (b) { if (ROT.indexOf(b.dir) < 0) b.dir = "s"; normalizeGhSlots(b); if (b.type === "capacitor") { b.energy = Math.max(0, Math.min(CAP_MAX, Number(b.energy) || 0)); } });
-        return j.S;
+        return ensureMarketState(j.S);
       }
     } catch (e) {}
     return null;
@@ -4099,6 +4867,8 @@
       astroRoad.forEach(function (p) {
         drawAstronautSprite(ctx, p, ztCrew);
       });
+      drawRovers(ctx);
+      drawSupplyRockets(ctx);
       drawGhost(ctx);
     }
     ctx.restore();
@@ -4352,8 +5122,9 @@
   function updateSelLabel() {
     var el = $("sel-label"); if (!el) return;
     if (ui.tool && CAT_NAMES[ui.tool]) {
-      var cost = B[ui.tool] ? B[ui.tool].cost : null;
-      el.textContent = "SELECTED: " + CAT_NAMES[ui.tool] + (cost != null && ui.tool !== "demolish" ? " · " + cost + "¢" : "");
+      var cost = B[ui.tool] ? effectiveBuildCost(ui.tool) : null;
+      var disc = isBuildingTool(ui.tool) && S && S.supplies && S.supplies.prefabs > 0;
+      el.textContent = "SELECTED: " + CAT_NAMES[ui.tool] + (cost != null && ui.tool !== "demolish" ? " · " + cost + "¢" + (disc ? " (Prefab)" : "") : "");
     } else {
       var sb = selectedSpin();
       el.textContent = sb ? "SELECTED: " + B[sb.type].name.toUpperCase()  : "SELECTED: NONE";
@@ -4417,7 +5188,18 @@
     $("h-food").textContent = S.food;
     $("h-power").textContent = power.used + "/" + power.produced;
     $("h-power-box").classList.toggle("bad", power.used > power.produced);
+    syncChipsTotal(S);
     $("h-chips").textContent = S.chips;
+    if ($("h-chips-box") && S.chipStock) $("h-chips-box").setAttribute("data-tip", "Chips: " + S.chipStock.basic + " Basic · " + S.chipStock.etched + " Etched · " + S.chipStock.precision + " Precision");
+    var pip = $("ord-pip");
+    if (pip && S.market) {
+      var infl = (S.supplyRockets || []).filter(function (r) { return r.state === "transit" || r.state === "descending"; }).length;
+      var tone = S.market.event ? S.market.event.tone : "flat";
+      if (infl > 0) { pip.hidden = false; pip.className = "ord-pip"; pip.textContent = "🚀" + infl; }
+      else if (tone === "up") { pip.hidden = false; pip.className = "ord-pip up"; pip.textContent = "▲"; }
+      else if (tone === "down") { pip.hidden = false; pip.className = "ord-pip down"; pip.textContent = "▼"; }
+      else { pip.hidden = true; }
+    }
     $("h-crew").textContent = activeCrew().length + "/" + beds();
     $("h-sol").textContent = S.sol;
     $("b-pause").setAttribute("aria-pressed", S.paused ? "true" : "false");
@@ -4440,7 +5222,7 @@
     el.hidden = false; $("goal-text").innerHTML = "<b>" + st.title + "</b>";
   }
   var toastTimer = null;
-  function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2400); }
+  function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 3200); if (window.RosewoodShellToast) window.RosewoodShellToast(msg, "info"); }
 
   // ---------- input ----------
   function setTool(t) {
@@ -4658,8 +5440,11 @@
     $("b-zin").addEventListener("click", function () { stepZoomTier(1); });
     $("b-zout").addEventListener("click", function () { stepZoomTier(-1); });
     $("b-fit").addEventListener("click", fitCam);
-    $("b-orders").addEventListener("click", function () { $("orders").hidden = !$("orders").hidden; });
-    $("ord-close").addEventListener("click", function () { $("orders").hidden = true; });
+    $("b-orders").addEventListener("click", function () { setMarketOpen($("orders").hidden); });
+    $("ord-close").addEventListener("click", function () { setMarketOpen(false); });
+    if ($("mkt-tab-sell")) $("mkt-tab-sell").addEventListener("click", function () { marketUi.tab = "sell"; renderOrders(); });
+    if ($("mkt-tab-buy")) $("mkt-tab-buy").addEventListener("click", function () { marketUi.tab = "buy"; renderOrders(); });
+    if ($("mkt-contract-toggle")) $("mkt-contract-toggle").addEventListener("click", function () { marketUi.contractOpen = !marketUi.contractOpen; renderOrders(); });
     $("ord-ship").addEventListener("click", shipOrder);
     if ($("ord-sell-energy")) $("ord-sell-energy").addEventListener("click", sellAllCapacitorEnergy);
     if ($("gh-close")) $("gh-close").addEventListener("click", closeGh);
@@ -4841,7 +5626,16 @@
       rotateTfDial: rotateTfDial,
       _rot: { rotateLocalTile: rotateLocalTile, dirAngle: dirAngle, buildingEntrances: buildingEntrances, bldHasPort: bldHasPort, doorTile: doorTile, syncCrew: syncCrew, astro: function () { return { road: astroRoad.length, interior: astroInterior.length }; } },
       astronautStats: function () { return { roadCrew: S.crew.filter(function (p) { return p.active; }).length, roadExtra: astroRoad.length, interior: astroInterior.length, art: A.astroReport() }; },
-      computePower: computePower, hud: hud
+      computePower: computePower, hud: hud,
+      placeInstant: function (type, c, r, dir) { return placeImmediate(type, c, r, dir || 's', true); },
+      openMarket: function (tab) { setMarketOpen(true, tab); },
+      closeMarket: function () { setMarketOpen(false); },
+      marketState: function () { ensureMarketState(S); return { sol: S.sol, credits: S.credits, food: S.food, chips: S.chips, chipStock: Object.assign({}, S.chipStock), market: JSON.parse(JSON.stringify(S.market)), supplies: Object.assign({}, S.supplies), upgrades: Object.assign({}, S.upgrades), rovers: S.rovers.length, supplyRockets: S.supplyRockets.map(function (r) { return { state: r.state, arrivalSol: r.arrivalSol, k: r.k, items: r.items }; }) }; },
+      advanceSol: function (n) { var cnt = Math.max(1, Math.floor(n || 1)); for (var i = 0; i < cnt; i++) { S.sol++; stepMarketSol(); } return S.sol; },
+      triggerMarketEvent: function (eventId) { var ev = MARKET_EVENTS.filter(function (e) { return e.id === eventId; })[0] || MARKET_EVENTS[0]; applyMarketEvent(ev, true); CHIP_GRADES.forEach(function (g) { var spec = MARKET_GRADES[g]; var prev = S.market.prices[g]; S.market.prevPrices[g] = prev; var nextP = clampNum(Math.round(spec.base * (ev.mult[g] || 1)), spec.min, spec.max); S.market.prices[g] = nextP; S.market.history[g].push(nextP); if (S.market.history[g].length > 8) S.market.history[g].shift(); }); hud(); if ($("orders") && !$("orders").hidden) renderOrders(); save(); return S.market; },
+      sellChips: sellChipGrade,
+      buySupply: orderSupplyItem,
+      addChips: function (g, n) { addChips(g, n); hud(); if ($("orders") && !$("orders").hidden) renderOrders(); }
     };
   });
 })();

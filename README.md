@@ -1,25 +1,24 @@
 # First Colony v2 · elle.fc2
 
-"Tiny SimCity, Mars objects only." A sibling of the original First Colony (\`Maker_ELLE\FIRST-COLONY\`, elle.fco, port 43162), which stays untouched. Port 43163, loopback only.
+"Tiny SimCity, Mars objects only." A sibling of the original First Colony (`Maker_ELLE\FIRST-COLONY`, elle.fco, port 43162), which stays untouched. Port 43163, loopback only.
 
-Phase 1 (Dec 20, 2026), following the locked Style A contract: straight top-down 64 px square grid, 24 × 16 starter map, two road tiers: Tier 1 Dirt Road (starter, 3 credits) and Tier 2 Paved Road (6 credits; painting it over dirt upgrades that tile for 3 credits; dirt and paved roads join up), both auto-tiled and drag-painted, fixed-orientation upright buildings, 6-slot greenhouses, power network with conduits and a Power overlay, TerraFab on the same map, rocket landing pad with launch animation, Grok tutorial calls, Earth chip orders, colonists Juno Park, Priya Vance, Otis Ruiz and Bo Achebe walking the roads.
+## Features
+- Straight top-down 64 px square grid, 24 × 16 starter map, fixed upright orientation, procedural Mars terrain, two road tiers (Dirt Road 3¢, Paved Road 6¢ / 3¢ upgrade), 5-slot Greenhouses, power network with conduits and Power Grid slice, Capacitor Silos, TerraFab Chip Fab with rotary wafer-etching mini-game, Rocket Catcher & Landing Pad, Grok tutorial calls, and colonists Juno Park, Priya Vance, Otis Ruiz, and Bo Achebe.
+- **Earth Chip Market** (Sell & Buy tabs, Orbital Obsidian dark and Solar Alabaster light skins):
+  - **Chip grades**: **Basic**, **Etched**, and **Precision** stored separately (old saves migrate existing chips to Basic). Passive TerraFab runs mint Basic chips (35% Etched with UV Lithography Optics); manual wafer etching awards Precision (optimal alignment), Etched (1–3 extra turns), or Basic (4+ extra turns).
+  - **Moving Earth prices**: Per-grade prices drift every sol with mean reversion, demand spikes/dips, news blurbs, inline sparklines, and trend arrows. Existing Earth Order contracts remain as bonus deals (consuming Basic chips first), alongside Capacitor energy transmission.
+  - **Earth Supply Catalog & Supply Rockets**: Order **Hybrid Mars Seeds** (35¢, 1 sol), **Prefab Building Parts** (65¢, 1 sol, −35% next building cost), **Colony Rover Kits** (140¢, 2 sols, patrols roads + speeds TerraFab/Capacitors), **UV Lithography Optics** (220¢, 2 sols), and **Orbital Weather Array Kit** (180¢, 2 sols, market forecasts + +2⚡ per Solar Array, ready for sandstorms & Arcadia water). Purchases arrive via animated Mars supply rockets after N sols.
 
 ## Layout
-- \`prod\fc2_sys\\\`: \`index.html\`, \`app.css\`, \`art.js\` (asset loader + Style A fallbacks), \`game.js\`, \`server.py\`.
-- \`prod\assets\\\`: Style A PNGs with the exact contract filenames (see \`prod\assets\README.txt\`). All 46 Style A PNGs by Lilah are here; only the 8 colonist sprites still use procedural fallbacks, and any missing PNG falls back automatically.
-- Saves: browser localStorage key \`firstColony.v2\`.
+- `prod/fc2_sys/`: `index.html`, `app.css`, `art.js` (asset loader + Style A fallbacks), `game.js`, `rw-shell.css`, `rw-shell.js`, `server.py`.
+- `prod/assets/`: Style A PNGs with the exact contract filenames.
+- Saves: browser localStorage key `firstColony.v2`.
 
 ## Start
-\`run.bat\` opens it in the Deck Host. Standalone: \`python prod\fc2_sys\server.py\`, then open http://127.0.0.1:43163/.
-Not registered in the ROM launcher (\`launches.json\`) or catalog.
+`run.bat` opens it in the Deck Host. Standalone: `python3 prod/fc2_sys/server.py`, then open http://127.0.0.1:43163/ (add `?skin=light` for Solar Alabaster or `?skin=dark` for Orbital Obsidian).
 
 ## Controls
-Left click places / selects. Drag with Road or Conduit to paint. Middle or right drag, left drag with no tool, or WASD / arrows, pans. Wheel or + / − zooms. FIT centres the whole landing zone. P pauses. Esc drops the tool.
-
-Panning stops at sensible limits: the landing zone always stays well on screen, and you can pull an edge in far enough to see some of the surrounding Mars terrain. After painting a conduit or road and dropping the tool, the first click on a building selects it.
-
-## Ground
-The ground is procedural pixel-art Martian regolith drawn in `game.js` (rust and ochre soil, dust drift, wind ripples, pebbles, small craters and darker basalt patches). The land beyond the buildable zone is the same terrain, fading darker toward the edges, and the zone edge is a graded lip with small corner stakes.
+Left click places or selects. Drag with Road or Conduit to paint. Left-drag with no tool, middle or right drag, or WASD / arrow keys pans. Wheel or + / − zooms. P toggles Power Grid slice. Esc drops the tool.
 
 ## Test hooks
-\`?speed=8\` speeds game time, \`?reset=1\` starts fresh. \`window.FC2\` exposes state for tests.
+`?speed=8` speeds game time, `?reset=1` starts fresh, `?skin=light|dark` sets the Rosewood skin. `window.FC2` exposes colony and market state for tests.

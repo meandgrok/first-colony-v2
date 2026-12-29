@@ -1,9 +1,8 @@
-/* Rosewood OS outer shell behaviour for a Toys & Games ROM (shell only).
+/* Rosewood OS outer shell behaviour for a Toys & Games ROM.
    - marks framed mode so the standalone title bar hides inside a Rosewood OS window
-   - follows the Rosewood skin's light/dark scheme for the shell only
-   - turns browser title tooltips on the outer shell into custom Rosewood tooltips
-   - forwards outer-shell notices to the Rosewood OS toast bus
-   The in-game UI is not touched. */
+   - follows the Rosewood skin's light/dark scheme (Orbital Obsidian / Solar Alabaster)
+   - turns any browser title attributes into custom Rosewood data-tip tooltips
+   - forwards notices to the Rosewood OS toast bus */
 (() => {
   "use strict";
   const root = document.documentElement;
@@ -15,13 +14,18 @@
     return root.getAttribute("data-rosewood-hosted") === "true" || root.getAttribute("data-rw-framed") === "true";
   }
 
-  /* scheme: dsc-load marks data-dsc-skin / data-scheme; otherwise ask the launcher */
+  /* scheme: query param -> dsc-load attrs -> launcher -> media query */
   function setScheme(s) { if (s) root.setAttribute("data-rw-scheme", s === "light" ? "light" : "dark"); }
   function schemeFromDom() {
+    try {
+      const q = new URLSearchParams(location.search).get("skin");
+      if (q === "light" || q === "solar" || q === "alabaster") return "light";
+      if (q === "dark" || q === "orbital" || q === "obsidian") return "dark";
+    } catch (e) { /* ignore */ }
     const skin = (root.getAttribute("data-dsc-skin") || root.getAttribute("data-skin") || "").toLowerCase();
     const attr = (root.getAttribute("data-scheme") || root.getAttribute("data-dsc-scheme") || "").toLowerCase();
     if (attr === "light" || attr === "dark") return attr;
-    if (skin) return /light|dxl/.test(skin) ? "light" : "dark";
+    if (skin) return /light|dxl|solar|alabaster/.test(skin) ? "light" : "dark";
     if (window.__dsc && typeof window.__dsc.current === "function") {
       try { const c = window.__dsc.current(); if (c && c.scheme) return String(c.scheme).toLowerCase(); } catch (e) { /* ignore */ }
     }
@@ -41,10 +45,9 @@
     next(0);
   }
 
-  /* shell tooltips */
-  function shellNodes() { return [...document.querySelectorAll("[data-rw-standalone-header], [data-rw-standalone-header] *")]; }
-  function liftShellTitles() {
-    shellNodes().forEach((e) => {
+  /* custom Rosewood tooltips across the whole ROM (zero native browser title tooltips) */
+  function liftTitles() {
+    document.querySelectorAll("[title]").forEach((e) => {
       if (!e.hasAttribute("title")) return;
       const t = e.getAttribute("title");
       e.removeAttribute("title");
@@ -52,31 +55,32 @@
     });
   }
   let tip = null, tipFor = null, tipTimer = 0, suppress = false;
-  function inShell(el) { return !!(el && el.closest && el.closest("[data-rw-standalone-header]")); }
   function showTip(el) {
     const text = el.getAttribute("data-tip");
     if (!text) return;
     if (!tip) { tip = document.createElement("div"); tip.className = "rw-tooltip"; tip.setAttribute("role", "tooltip"); tip.hidden = true; document.body.appendChild(tip); }
     tip.textContent = text; tip.hidden = false;
-    const r = el.getBoundingClientRect();
-    let x = Math.max(6, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, window.innerWidth - tip.offsetWidth - 6));
-    let y = r.bottom + 8;
-    if (y + tip.offsetHeight > window.innerHeight - 6) y = r.top - tip.offsetHeight - 8;
-    tip.style.left = Math.round(x) + "px"; tip.style.top = Math.round(Math.max(6, y)) + "px";
+    const r = el.getBoundingClientRect(), tr = tip.getBoundingClientRect();
+    let left = Math.round(r.left + (r.width - tr.width) / 2);
+    let top = Math.round(r.bottom + 8);
+    if (top + tr.height > window.innerHeight - 6) top = Math.round(r.top - tr.height - 8);
+    left = Math.max(8, Math.min(window.innerWidth - tr.width - 8, left));
+    top = Math.max(8, top);
+    tip.style.left = left + "px"; tip.style.top = top + "px";
     tipFor = el;
   }
-  function hideTip() { if (tip) tip.hidden = true; tipFor = null; clearTimeout(tipTimer); }
+  function hideTip() { clearTimeout(tipTimer); tipTimer = 0; tipFor = null; if (tip) tip.hidden = true; }
   document.addEventListener("pointerover", (e) => {
     const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
-    if (!el || !inShell(el) || el === tipFor || suppress) return;
-    clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(el), 350);
+    if (!el || el === tipFor || suppress) return;
+    clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(el), 320);
   });
   document.addEventListener("pointerout", (e) => {
     const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
-    if (el && inShell(el) && !(e.relatedTarget && el.contains(e.relatedTarget))) { hideTip(); suppress = false; }
+    if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) { hideTip(); suppress = false; }
   });
   document.addEventListener("pointerdown", hideTip, true);
-  document.addEventListener("click", () => { hideTip(); suppress = true; }, true);
+  document.addEventListener("click", () => { hideTip(); suppress = true; setTimeout(() => { suppress = false; }, 120); }, true);
 
   /* outer-shell toast bridge */
   function shellToast(message, kind) {
@@ -91,8 +95,8 @@
 
   function start() {
     askScheme();
-    liftShellTitles();
-    new MutationObserver(() => { liftShellTitles(); const d = schemeFromDom(); if (d) setScheme(d); })
+    liftTitles();
+    new MutationObserver(() => { liftTitles(); const d = schemeFromDom(); if (d) setScheme(d); })
       .observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["title", "data-dsc-skin", "data-scheme", "data-skin"] });
     window.addEventListener("focus", askScheme);
     setInterval(askScheme, 5000);
