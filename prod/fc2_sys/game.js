@@ -2877,91 +2877,262 @@
 
   // ---------- rendering (crispy pixel scaling preserved!) ----------
   var cv = $("world"), ctx = cv.getContext("2d");
+  // ---------- Martian ground (pass 3) ----------
+  // Procedural, deterministic pixel-art regolith painted once per world pixel from continuous
+  // noise in world coordinates, so the playable zone and the land beyond it are one surface
+  // with no tile seams or repeats. Cached: the zone at 64 px and 32 px per tile, the surround
+  // in 4x4-tile chunks at both scales.
   var soilCache = null;
   var soilCache1x = null;
+  var MARS_CHUNK = T * 4;
+  var marsChunks = {};
+  var marsChunks1x = {};
 
-  function drawCrater(g, cx, cy, rx, ry) {
-    // Crisp pixel-stepped Martian crater (no smoothing)
-    for (var y = -ry - 2; y <= ry + 2; y += 2) {
-      for (var x = -rx - 2; x <= rx + 2; x += 2) {
-        var d = (x * x) / (rx * rx) + (y * y) / (ry * ry);
-        if (d > 1.18) continue;
-        if (d > 0.92) {
-          g.fillStyle = (x + y < 0) ? "rgba(225, 134, 82, 0.42)" : "rgba(74, 28, 12, 0.45)";
-          g.fillRect(Math.round(cx + x), Math.round(cy + y), 2, 2);
-        } else if (d > 0.58) {
-          g.fillStyle = (x + y < 0) ? "rgba(92, 36, 16, 0.42)" : "rgba(182, 92, 46, 0.25)";
-          g.fillRect(Math.round(cx + x), Math.round(cy + y), 2, 2);
-        } else {
-          g.fillStyle = "rgba(116, 48, 22, 0.34)";
-          g.fillRect(Math.round(cx + x), Math.round(cy + y), 2, 2);
+  function marsHash(ix, iy, s) {
+    var h = Math.imul(ix | 0, 374761393) ^ Math.imul(iy | 0, 668265263) ^ Math.imul(s | 0, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  }
+  function marsNoise(x, y, s) {
+    var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = marsHash(ix, iy, s), b = marsHash(ix + 1, iy, s), c = marsHash(ix, iy + 1, s), d = marsHash(ix + 1, iy + 1, s);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  function marsFbm(x, y, s) {
+    return marsNoise(x, y, s) * 0.56 + marsNoise(x * 2.03 + 17.3, y * 2.03 + 9.1, s + 1) * 0.29 + marsNoise(x * 4.11 + 3.7, y * 4.11 + 5.9, s + 2) * 0.15;
+  }
+  function marsSmooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+  function marsMix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+  // Palette: rust, ochre, dusty sand, dark basalt.
+  var MARS_DEEP = [138, 62, 32];
+  var MARS_RUST = [176, 84, 42];
+  var MARS_OCHRE = [196, 112, 58];
+  var MARS_SAND = [208, 136, 80];
+  var MARS_BASALT = [104, 56, 40];
+  var MARS_HAZE = [58, 32, 24];
+
+  // Craters: a few larger ones out in the surround, small ones and pits scattered over the zone.
+  var marsCraters = null;
+  function marsCraterList() {
+    if (marsCraters) return marsCraters;
+    marsCraters = [];
+    var W = MW * T, H = MH * T;
+    // hand-placed surround craters (tile coords, radius px)
+    [[-3.2, 2.5, 58], [27.4, 12.8, 70], [6.5, -3.4, 46], [18.2, 19.1, 64], [-4.5, 14.2, 40], [28.6, 3.1, 36], [11.5, 18.6, 30], [25.8, -2.6, 28]].forEach(function (c) {
+      marsCraters.push({ x: c[0] * T, y: c[1] * T, r: c[2] });
+    });
+    // scattered small craters across zone + surround, on a jittered coarse lattice
+    for (var gy = -6; gy < MH / 3 + 6; gy++) for (var gx = -6; gx < MW / 3 + 6; gx++) {
+      if (marsHash(gx, gy, 71) < 0.42) continue;
+      var cx = (gx + 0.15 + 0.7 * marsHash(gx, gy, 72)) * 3 * T;
+      var cy = (gy + 0.15 + 0.7 * marsHash(gx, gy, 73)) * 3 * T;
+      var rr = 9 + marsHash(gx, gy, 74) * 15;
+      marsCraters.push({ x: cx, y: cy, r: rr });
+    }
+    return marsCraters;
+  }
+
+  // Base colour of the Martian surface at world pixel (x, y), before outside fade.
+  function marsColor(x, y) {
+    // broad tonal regions: rust <-> ochre
+    var broad = marsFbm(x / 420, y / 420, 3);
+    var mid = marsFbm(x / 150 + 11, y / 150 + 5, 9);
+    var col = marsMix(MARS_DEEP, MARS_RUST, marsSmooth(0.25, 0.6, broad));
+    col = marsMix(col, MARS_OCHRE, marsSmooth(0.45, 0.8, broad) * 0.85);
+    col = marsMix(col, mid > 0.5 ? MARS_SAND : MARS_DEEP, Math.abs(mid - 0.5) * 0.5);
+
+    // darker basalt patches
+    var bas = marsFbm(x / 260 + 31, y / 260 + 23, 21);
+    var basT = marsSmooth(0.60, 0.76, bas);
+    if (basT > 0) col = marsMix(col, MARS_BASALT, basT * 0.46);
+
+    // dust / sand drift: soft pale streaks stretched along the prevailing wind (x axis, slight slope)
+    var wx = x + y * 0.22;
+    var drift = marsFbm(wx / 300, y / 70, 33);
+    var driftT = marsSmooth(0.56, 0.78, drift) * (1 - basT * 0.7);
+    if (driftT > 0) col = marsMix(col, MARS_SAND, driftT * 0.38);
+
+    // dune / ripple texture: faint wind ripples, warped by noise, running across the drift
+    var warp = marsFbm(x / 190, y / 190, 41) * 26;
+    var rip = Math.sin((y * 0.92 + x * 0.18 + warp) * 0.21);
+    var ripMask = marsSmooth(0.35, 0.7, marsFbm(x / 230 + 7, y / 230 + 2, 45));
+    var ripAmt = rip * ripMask * 0.045;
+    col = [col[0] * (1 + ripAmt), col[1] * (1 + ripAmt), col[2] * (1 + ripAmt * 0.8)];
+
+    // fine regolith grain (per 2px pixel block)
+    var bx = Math.floor(x / 2), by = Math.floor(y / 2);
+    var grain = marsHash(bx, by, 51);
+    var g2 = (grain - 0.5) * 0.075;
+    if (grain > 0.975) g2 += 0.05;        // occasional pale grit
+    else if (grain < 0.025) g2 -= 0.06;   // occasional dark grit
+    col = [col[0] * (1 + g2), col[1] * (1 + g2), col[2] * (1 + g2)];
+    return col;
+  }
+
+  // Pebbles and rocks: jittered lattice of small stones with a lit top-left and a shadow to the bottom-right.
+  var MARS_ROCK_CELL = 22;
+  function marsRocks(x, y, col) {
+    var cx0 = Math.floor(x / MARS_ROCK_CELL), cy0 = Math.floor(y / MARS_ROCK_CELL);
+    for (var gy = cy0 - 1; gy <= cy0 + 1; gy++) for (var gx = cx0 - 1; gx <= cx0 + 1; gx++) {
+      var h = marsHash(gx, gy, 61);
+      if (h < 0.62) continue;
+      var rx = (gx + 0.2 + 0.6 * marsHash(gx, gy, 62)) * MARS_ROCK_CELL;
+      var ry = (gy + 0.2 + 0.6 * marsHash(gx, gy, 63)) * MARS_ROCK_CELL;
+      var size = h > 0.93 ? 4 : h > 0.8 ? 3 : 2; // px radius-ish
+      var dx = x - rx, dy = y - ry;
+      // shadow
+      var sx = dx - size * 0.7, sy = dy - size * 0.6;
+      if (sx * sx + sy * sy * 1.6 < size * size * 0.9) col = marsMix(col, [60, 26, 14], 0.32);
+      var d = dx * dx + dy * dy * 1.35;
+      if (d < size * size) {
+        var lit = (dx + dy) < -size * 0.35;
+        col = lit ? marsMix(col, [214, 140, 92], 0.7) : marsMix(col, size >= 4 ? [92, 46, 30] : [112, 56, 34], 0.72);
+      }
+    }
+    return col;
+  }
+
+  function marsCratersAt(x, y, col) {
+    var list = marsCraterList();
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      var dx = x - c.x, dy = y - c.y;
+      if (Math.abs(dx) > c.r * 1.35 || Math.abs(dy) > c.r * 1.35) continue;
+      // slightly irregular rim
+      var ang = Math.atan2(dy, dx);
+      var rr = c.r * (1 + 0.06 * Math.sin(ang * 3 + c.x) + 0.04 * Math.sin(ang * 5 + c.y));
+      var d = Math.sqrt(dx * dx + dy * dy * 1.08) / rr;
+      if (d > 1.3) continue;
+      var big = c.r >= 28;
+      var strength = big ? 1 : 0.7;
+      var lightSide = (dx + dy) < 0; // light from top-left
+      if (d > 1.0) {
+        // outer ejecta / rim lip
+        var lip = 1 - (d - 1.0) / 0.3;
+        col = lightSide ? marsMix(col, [222, 146, 92], 0.22 * lip * strength) : marsMix(col, [70, 30, 16], 0.18 * lip * strength);
+      } else if (d > 0.72) {
+        // rim wall: lit on the far side, shadowed on the near side
+        col = lightSide ? marsMix(col, [60, 26, 14], 0.26 * strength) : marsMix(col, [214, 136, 84], 0.24 * strength);
+      } else {
+        // bowl floor
+        var f = 1 - d / 0.72;
+        col = marsMix(col, [92, 40, 22], (0.16 + 0.14 * f) * strength);
+        if (!lightSide && d > 0.45) col = marsMix(col, [214, 136, 84], 0.08 * strength);
+      }
+    }
+    return col;
+  }
+
+  // Fade for land outside the buildable zone: same terrain, gently darker, settling into a haze.
+  function marsOutsideFade(x, y) {
+    var W = MW * T, H = MH * T;
+    var dx = x < 0 ? -x : x > W ? x - W : 0;
+    var dy = y < 0 ? -y : y > H ? y - H : 0;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if (d <= 0) return 0;
+    return 0.10 + 0.40 * marsSmooth(0, 620, d);
+  }
+
+  function marsPixel(x, y) {
+    var col = marsColor(x, y);
+    col = marsCratersAt(x, y, col);
+    col = marsRocks(x, y, col);
+    var f = marsOutsideFade(x + 1, y + 1);
+    if (f > 0) col = marsMix(col, MARS_HAZE, f);
+    return col;
+  }
+
+  // Paint world rect [wx0, wy0, w, h] into canvas context g at pixel scale s (canvas px per world px), 2px blocks.
+  function paintMars(g, wx0, wy0, w, h, s) {
+    var cw = Math.round(w * s), ch = Math.round(h * s);
+    var im = g.createImageData(cw, ch), d = im.data;
+    var blk = Math.max(1, Math.round(2 * s)) ; // block size in canvas px
+    var step = blk / s; // world px per block
+    for (var py = 0; py < ch; py += blk) {
+      var wy = wy0 + (py + blk / 2) / s;
+      wy = Math.floor(wy / 2) * 2;
+      for (var px = 0; px < cw; px += blk) {
+        var wx = wx0 + (px + blk / 2) / s;
+        wx = Math.floor(wx / 2) * 2;
+        var col = marsPixel(wx, wy);
+        var r = Math.max(0, Math.min(255, Math.round(col[0]))), gg = Math.max(0, Math.min(255, Math.round(col[1]))), b = Math.max(0, Math.min(255, Math.round(col[2])));
+        for (var yy = py; yy < Math.min(ch, py + blk); yy++) {
+          var o = (yy * cw + px) * 4;
+          for (var xx = 0; xx < blk && px + xx < cw; xx++, o += 4) { d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255; }
         }
       }
     }
-  }
-
-  function drawRidge(g, x0, y0, len, slope) {
-    for (var i = 0; i < len; i += 4) {
-      var x = Math.round(x0 + i);
-      var y = Math.round(y0 + i * slope + Math.sin(i * 0.08) * 6);
-      g.fillStyle = "rgba(226, 138, 86, 0.36)"; g.fillRect(x, y - 4, 6, 4);
-      g.fillStyle = "rgba(86, 34, 15, 0.42)"; g.fillRect(x, y, 6, 6);
-      g.fillStyle = "rgba(60, 22, 9, 0.28)"; g.fillRect(x + 2, y + 6, 6, 4);
-    }
+    g.putImageData(im, Math.round(wx0 * s) - Math.round(wx0 * s), Math.round(wy0 * s) - Math.round(wy0 * s));
   }
 
   function buildSoil() {
     soilCache = document.createElement("canvas"); soilCache.width = MW * T; soilCache.height = MH * T;
     var g = soilCache.getContext("2d"); g.imageSmoothingEnabled = false;
+    paintMars(g, 0, 0, MW * T, MH * T, 1);
     soilCache1x = document.createElement("canvas"); soilCache1x.width = MW * 32; soilCache1x.height = MH * 32;
     var g1 = soilCache1x.getContext("2d"); g1.imageSmoothingEnabled = false;
-    for (var r = 0; r < MH; r++) for (var c = 0; c < MW; c++) {
-      var v = 1 + ((c * 7 + r * 13 + ((c * r) % 5)) % 4);
-      var tile = A.tdGround(v);
-      g.drawImage(tile, c * T, r * T, T, T);
-      g1.drawImage(tile, c * 32, r * 32, 32, 32);
-    }
+    paintMars(g1, 0, 0, MW * T, MH * T, 0.5);
+    marsChunks = {}; marsChunks1x = {};
   }
 
-  // Area beyond the playable map uses the same Lilah Mars tiles, desaturated & slightly darkened.
-  var outsideTiles = null;
-  var outsideTiles1x = null;
-  function buildOutsideTiles() {
-    outsideTiles = [];
-    outsideTiles1x = [];
-    for (var v = 1; v <= 4; v++) {
-      var src = A.tdGround(v);
-      [T, 32].forEach(function (sz, idx) {
-        var c = document.createElement("canvas"); c.width = sz; c.height = sz;
-        var g = c.getContext("2d"); g.imageSmoothingEnabled = false;
-        g.drawImage(src, 0, 0, sz, sz);
-        var im = g.getImageData(0, 0, sz, sz), d = im.data;
-        for (var i = 0; i < d.length; i += 4) {
-          var lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
-          var k = 0.5; // keep half the colour
-          d[i] = (d[i] + (lum - d[i]) * k) * 0.8;
-          d[i + 1] = (d[i + 1] + (lum - d[i + 1]) * k) * 0.8;
-          d[i + 2] = (d[i + 2] + (lum - d[i + 2]) * k) * 0.8;
-        }
-        g.putImageData(im, 0, 0);
-        if (idx === 0) outsideTiles.push(c); else outsideTiles1x.push(c);
-      });
-    }
+  function marsChunk(ci, cj, half) {
+    var store = half ? marsChunks1x : marsChunks, k = ci + "," + cj;
+    if (store[k]) return store[k];
+    var s = half ? 0.5 : 1;
+    var c = document.createElement("canvas"); c.width = Math.round(MARS_CHUNK * s); c.height = Math.round(MARS_CHUNK * s);
+    var g = c.getContext("2d");
+    paintMars(g, ci * MARS_CHUNK, cj * MARS_CHUNK, MARS_CHUNK, MARS_CHUNK, s);
+    store[k] = c;
+    return c;
   }
+
   function drawOutsideMars(g, v) {
-    if (!outsideTiles) buildOutsideTiles();
-    var use1x = zoomTier() === 0 && outsideTiles1x;
-    var bank = use1x ? outsideTiles1x : outsideTiles;
+    var half = zoomTier() === 0;
     var wx0 = -cam.x / cam.z, wy0 = -cam.y / cam.z, wx1 = (v[0] - cam.x) / cam.z, wy1 = (v[1] - cam.y) / cam.z;
-    var c0 = Math.floor(wx0 / T) - 1, c1 = Math.ceil(wx1 / T) + 1, r0 = Math.floor(wy0 / T) - 1, r1 = Math.ceil(wy1 / T) + 1;
-    for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) {
-      if (inMap(c, r)) continue;
-      var vi = ((c * 7 + r * 13 + (((c * r) % 5) + 5)) % 4 + 4) % 4;
-      g.drawImage(bank[vi], c * T, r * T, T, T);
+    var i0 = Math.floor(wx0 / MARS_CHUNK), i1 = Math.floor(wx1 / MARS_CHUNK), j0 = Math.floor(wy0 / MARS_CHUNK), j1 = Math.floor(wy1 / MARS_CHUNK);
+    var W = MW * T, H = MH * T;
+    for (var j = j0; j <= j1; j++) for (var i = i0; i <= i1; i++) {
+      var x = i * MARS_CHUNK, y = j * MARS_CHUNK;
+      // chunks fully inside the zone are covered by the soil cache
+      if (x >= 0 && y >= 0 && x + MARS_CHUNK <= W && y + MARS_CHUNK <= H) continue;
+      g.drawImage(marsChunk(i, j, half), x, y, MARS_CHUNK, MARS_CHUNK);
     }
-    // thin, soft edge line so the boundary reads without a heavy frame
-    g.strokeStyle = "rgba(40, 20, 12, 0.45)"; g.lineWidth = 2;
-    g.strokeRect(-1, -1, MW * T + 2, MH * T + 2);
+    drawMapEdge(g);
+  }
+
+  // Intentional edge of the surveyed build zone: a shallow graded lip with a lit rim and a soft
+  // shadow falling outward, slightly uneven, like a cleared landing field rather than a frame.
+  function drawMapEdge(g) {
+    var W = MW * T, H = MH * T;
+    g.save();
+    // outward shadow, fading
+    for (var i = 7; i >= 0; i--) {
+      var o = 2 + i * 3;
+      g.fillStyle = "rgba(46, 20, 11," + (0.018 + 0.016 * (7 - i)).toFixed(3) + ")";
+      g.fillRect(-o, -o, W + 2 * o, o);                 // top
+      g.fillRect(-o, H, W + 2 * o, o);                  // bottom
+      g.fillRect(-o, 0, o, H);                          // left
+      g.fillRect(W, 0, o, H);                           // right
+    }
+    // rim: warm lit lip on the top and left, shaded lip on the bottom and right
+    g.fillStyle = "rgba(226, 150, 96, 0.42)";
+    g.fillRect(0, 0, W, 2); g.fillRect(0, 0, 2, H);
+    g.fillStyle = "rgba(62, 26, 13, 0.46)";
+    g.fillRect(0, H - 2, W, 2); g.fillRect(W - 2, 0, 2, H);
+    // inner graded band, faint
+    g.fillStyle = "rgba(70, 30, 15, 0.07)";
+    g.fillRect(2, 2, W - 4, 3); g.fillRect(2, H - 5, W - 4, 3);
+    g.fillRect(2, 2, 3, H - 4); g.fillRect(W - 5, 2, 3, H - 4);
+    // small survey stakes at the four corners
+    [[0, 0], [W, 0], [0, H], [W, H]].forEach(function (p) {
+      g.fillStyle = "rgba(40, 18, 10, 0.55)"; g.fillRect(p[0] - 4, p[1] - 4, 9, 9);
+      g.fillStyle = "#d9b27a"; g.fillRect(p[0] - 3, p[1] - 3, 6, 6);
+      g.fillStyle = "#8a5a2c"; g.fillRect(p[0] - 1, p[1] - 1, 3, 3);
+    });
+    g.restore();
   }
 
   function resize() {
@@ -3002,15 +3173,38 @@
     var v = viewSize();
     var leftPad = 12, rightPad = 12, topPad = 8, botPad = 8;
     var aw = v[0] - leftPad - rightPad, ah = v[1] - topPad - botPad;
+    // Pass 3: on a small window the 1x tier can be wider than the view; shrink just enough to fit.
+    var fitZ = Math.min(aw / (MW * T), ah / (MH * T));
+    if (fitZ > 0 && cam.z > fitZ) cam.z = fitZ;
     cam.x = leftPad + (aw - MW * T * cam.z) / 2;
     cam.y = topPad + (ah - MH * T * cam.z) / 2;
     snapCam();
     updateZoomPill();
   }
+  // Pass 3 pan limits. The build zone can never be flung off-screen or pinned against an edge:
+  //  - zone smaller than the view: it stays fully on screen, and can slide within the spare room
+  //    (kept at least CAM_INSET px from the window edge when there is room);
+  //  - zone larger than the view: an edge can be pulled in far enough to see a margin of the
+  //    surrounding terrain, but a generous part of the zone always stays on screen.
+  var CAM_INSET = 12;
+  function clampCamAxis(pos, view, size) {
+    var lo, hi;
+    if (size <= view) {
+      var inset = Math.min(CAM_INSET, (view - size) / 2);
+      lo = inset; hi = view - size - inset;
+    } else {
+      var margin = Math.round(Math.min(220, Math.max(72, view * 0.18)));
+      var keep = Math.min(size, Math.max(160, view * 0.45));
+      hi = Math.max(margin, view - keep);
+      lo = Math.min(view - size - margin, keep - size);
+      if (lo > hi) return (view - size) / 2;
+    }
+    return Math.min(hi, Math.max(lo, pos));
+  }
   function clampCam() {
     var v = viewSize(), w = MW * T * cam.z, h = MH * T * cam.z;
-    if (w <= v[0]) cam.x = (v[0] - w) / 2; else cam.x = Math.min(40, Math.max(v[0] - w - 40, cam.x));
-    if (h <= v[1]) cam.y = (v[1] - h) / 2; else cam.y = Math.min(40, Math.max(v[1] - h - 40, cam.y));
+    cam.x = clampCamAxis(cam.x, v[0], w);
+    cam.y = clampCamAxis(cam.y, v[1], h);
     snapCam();
   }
   function screenToTile(sx, sy) { return [Math.floor((sx - cam.x) / (T * cam.z)), Math.floor((sy - cam.y) / (T * cam.z))]; }
@@ -4341,7 +4535,9 @@
     cv.addEventListener("pointermove", function (e) {
       if (ui.titleOpen) return;
       var p = canvasPos(e);
-      if (!ui.drag && ui.downAt && !ui.tool && !ui.painting && Math.hypot(p[0] - ui.downAt[0], p[1] - ui.downAt[1]) >= 8) {
+      // Pass 3: only a held left button can start a left-drag pan. A stale press point left behind by
+      // a paint stroke must never turn the next hover move into a drag that swallows the click.
+      if (!ui.drag && ui.downAt && (e.buttons & 1) && !ui.tool && !ui.painting && Math.hypot(p[0] - ui.downAt[0], p[1] - ui.downAt[1]) >= 8) {
         ui.drag = { x: ui.downAt[0], y: ui.downAt[1], cx: cam.x, cy: cam.y };
         cv.classList.add("dragging");
       }
@@ -4352,7 +4548,9 @@
     function up(e) {
       var p = canvasPos(e);
       if (ui.drag) { ui.drag = null; ui.downAt = null; cv.classList.remove("dragging"); return; }
-      if (ui.painting) { ui.painting = false; save(); return; }
+      // Pass 3: the paint stroke ends here, so clear the press point too. Leaving it set made the
+      // next pointer move (toward a building) start a phantom pan, and that click was eaten.
+      if (ui.painting) { ui.painting = false; ui.downAt = null; save(); return; }
       if (ui.downAt && Math.hypot(p[0] - ui.downAt[0], p[1] - ui.downAt[1]) < 8) { var t = screenToTile(p[0], p[1]); ui.hover = t; clickTile(t[0], t[1]); hud(); }
       ui.downAt = null;
     }
@@ -4411,12 +4609,8 @@
       else if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].indexOf(k) >= 0) { keys[k] = true; e.preventDefault(); }
     });
     window.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
-    setInterval(function () {
-      if (ui.titleOpen || SC.active) return;
-      var dx = (keys.a || keys.arrowleft ? 1 : 0) - (keys.d || keys.arrowright ? 1 : 0);
-      var dy = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-      if (dx || dy) { cam.x += dx * 14; cam.y += dy * 14; clampCam(); }
-    }, 16);
+    panKeys = keys;
+    window.addEventListener("blur", function () { for (var kk in keys) keys[kk] = false; });
 
     document.querySelectorAll("#tools .tool").forEach(function (b) { b.addEventListener("click", function () { setTool(b.dataset.tool); }); });
     if ($("s1-more")) $("s1-more").addEventListener("click", function () {
@@ -4566,6 +4760,32 @@
     window.addEventListener("beforeunload", save);
   }
 
+  // Keyboard pan (WASD / arrows): speed follows frame time, eases in and glides to a stop.
+  var panKeys = null, panVel = { x: 0, y: 0 };
+  function stepKeyboardPan(dt) {
+    if (!panKeys) return;
+    var keys = panKeys;
+    var dx = 0, dy = 0;
+    if (!(ui.titleOpen || SC.active)) {
+      dx = (keys.a || keys.arrowleft ? 1 : 0) - (keys.d || keys.arrowright ? 1 : 0);
+      dy = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+    }
+    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    var speed = 860; // CSS px per second
+    var ease = 1 - Math.exp(-dt / (dx || dy ? 55 : 70));
+    panVel.x += (dx * speed - panVel.x) * ease;
+    panVel.y += (dy * speed - panVel.y) * ease;
+    if (!dx && Math.abs(panVel.x) < 3) panVel.x = 0;
+    if (!dy && Math.abs(panVel.y) < 3) panVel.y = 0;
+    if (!panVel.x && !panVel.y) return;
+    var bx = cam.x, by = cam.y;
+    cam.x += panVel.x * dt / 1000; cam.y += panVel.y * dt / 1000;
+    clampCam();
+    // stopped by a pan limit: drop the velocity so reversing responds at once
+    if (panVel.x && Math.abs(cam.x - bx) < 0.01 && Math.abs(panVel.x) > 30) panVel.x = 0;
+    if (panVel.y && Math.abs(cam.y - by) < 0.01 && Math.abs(panVel.y) > 30) panVel.y = 0;
+  }
+
   // ---------- main loop ----------
   function loop(ts) {
     var dt = Math.min(100, ts - lastTs || 16); lastTs = ts;
@@ -4574,6 +4794,7 @@
     tickBuilderBox(dt);
     tickTutorial(dt);
     tickNcAutoDescent(dt);
+    stepKeyboardPan(dt);
     render();
     requestAnimationFrame(loop);
   }

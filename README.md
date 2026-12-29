@@ -14,7 +14,12 @@ Phase 1 (Dec 20, 2026), following the locked Style A contract: straight top-down
 Not registered in the ROM launcher (\`launches.json\`) or catalog.
 
 ## Controls
-Left click places / selects. Drag with Road or Conduit to paint. Middle or right drag, or WASD / arrows, pans. Wheel or + / − zooms. P pauses. Esc drops the tool.
+Left click places / selects. Drag with Road or Conduit to paint. Middle or right drag, left drag with no tool, or WASD / arrows, pans. Wheel or + / − zooms. FIT centres the whole landing zone. P pauses. Esc drops the tool.
+
+Panning stops at sensible limits: the landing zone always stays well on screen, and you can pull an edge in far enough to see some of the surrounding Mars terrain. After painting a conduit or road and dropping the tool, the first click on a building selects it.
+
+## Ground
+The ground is procedural pixel-art Martian regolith drawn in `game.js` (rust and ochre soil, dust drift, wind ripples, pebbles, small craters and darker basalt patches). The land beyond the buildable zone is the same terrain, fading darker toward the edges, and the zone edge is a graded lip with small corner stakes.
 
 ## Test hooks
 \`?speed=8\` speeds game time, \`?reset=1\` starts fresh. \`window.FC2\` exposes state for tests.
