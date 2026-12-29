@@ -8,6 +8,12 @@
 
 "Tiny SimCity, Mars objects only." A sibling of the original First Colony (`Maker_ELLE\FIRST-COLONY`, elle.fco, port 43162), which stays untouched. Port 43163, loopback only.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/firstcolony-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/firstcolony-light.png">
+  <img alt="firstCOLONY showing a Mars colony with a rocket catcher, solar panels, and the build menu open." src="docs/screenshots/firstcolony-light.png" width="100%">
+</picture>
+
 ## Features
 - Straight top-down 64 px square grid, 24 × 16 starter map, fixed upright orientation, procedural Mars terrain, two road tiers (Dirt Road 3¢, Paved Road 6¢ / 3¢ upgrade), 5-slot Greenhouses, power network with conduits and Power Grid slice, Capacitor Silos, TerraFab Chip Fab with rotary wafer-etching mini-game, Rocket Catcher & Landing Pad, Grok tutorial calls, and colonists Juno Park, Priya Vance, Otis Ruiz, and Bo Achebe.
 - **Earth Chip Market** (Sell & Buy tabs, Orbital Obsidian dark and Solar Alabaster light skins):
