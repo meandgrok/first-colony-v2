@@ -5444,6 +5444,18 @@
     $("ord-close").addEventListener("click", function () { setMarketOpen(false); });
     if ($("mkt-tab-sell")) $("mkt-tab-sell").addEventListener("click", function () { marketUi.tab = "sell"; renderOrders(); });
     if ($("mkt-tab-buy")) $("mkt-tab-buy").addEventListener("click", function () { marketUi.tab = "buy"; renderOrders(); });
+    var marketTabs = document.querySelector("#orders .mkt-tabs");
+    if (marketTabs) marketTabs.addEventListener("keydown", function (e) {
+      if ($("orders").hidden || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (!e.target.closest || !e.target.closest('[role="tab"]')) return;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      e.stopPropagation();
+      var target = e.key === "ArrowLeft" ? $("mkt-tab-sell") : $("mkt-tab-buy");
+      marketUi.tab = e.key === "ArrowLeft" ? "sell" : "buy";
+      renderOrders();
+      target.focus({ preventScroll: true });
+    });
     if ($("mkt-contract-toggle")) $("mkt-contract-toggle").addEventListener("click", function () { marketUi.contractOpen = !marketUi.contractOpen; renderOrders(); });
     $("ord-ship").addEventListener("click", shipOrder);
     if ($("ord-sell-energy")) $("ord-sell-energy").addEventListener("click", sellAllCapacitorEnergy);

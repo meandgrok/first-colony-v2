@@ -1128,7 +1128,7 @@ body { background: var(--an-bg); color: var(--an-text); }
   --mkt-precision: #7a5718;
   /* Locked Rosewood Primary CTA (Solar Alabaster: muted antique bronze) */
   --dex-role-cta-bg: linear-gradient(180deg, #7C6238, #6F5732);
-  --dex-role-cta-bg-hover: linear-gradient(180deg, #8A6E40, #7A6038);
+  --dex-role-cta-bg-hover: linear-gradient(180deg, #735A34 0%, #664E2C 100%);
   --dex-role-cta-edge: #5C4626;
   --dex-role-cta-ink: #FAF6EE;
   /* Quiet consistent inline form toggle pill */
@@ -1560,11 +1560,36 @@ body { background: var(--an-bg); color: var(--an-text); }
   box-shadow: none;
 }
 :root[data-rw-scheme="light"] #topbar .pill i,
-:root[data-rw-scheme="light"] #h-power-box b,
-:root[data-rw-scheme="light"] #h-power-box i {
+:root[data-rw-scheme="light"] #topbar #h-power-box b,
+:root[data-rw-scheme="light"] #topbar #h-power-box i {
   color: #7c4d00;
 }
 :root[data-rw-scheme="light"] #topbar .pill.sol {
   background: #ebe0cc;
   border-color: #b49a72;
+}
+
+/* Solar Alabaster: remaining topbar text and icons */
+:root[data-rw-scheme="light"] #topbar .brand-txt { opacity: 1; }
+:root[data-rw-scheme="light"] #topbar .hb i { color: #6b583e; }
+
+/* Keep the pan hint fully visible in the space left of the open Earth Market */
+#map-pane:has(#orders:not([hidden])) #hint {
+  left: auto;
+  right: 382px; /* Market right inset 14px + width 356px + gap 12px */
+  transform: none;
+  width: max-content;
+  box-sizing: border-box;
+  max-width: min(520px, calc(100% - 382px - 302px));
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#app.build-open #map-pane:has(#orders:not([hidden])) #hint {
+  max-width: min(520px, calc(100% - 382px - 14px));
+}
+@media (min-width: 821px) and (max-width: 1060px) and (min-height: 521px) {
+  #app:not(.build-open) #map-pane:has(#orders:not([hidden])) #hint {
+    bottom: 64px;
+    max-width: min(520px, calc(100% - 382px - 14px));
+  }
 }
