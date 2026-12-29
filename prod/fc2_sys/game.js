@@ -616,7 +616,7 @@
   function dropBuildingTool(type) {
     if (!isBuildingTool(type) || ui.tool !== type) return;
     ui.tool = null;
-    $("hint").textContent = "Pick a tool to build. Drag with middle or right mouse, or WASD, to pan.";
+    $("hint").textContent = "Pick a tool to build. Pan: left-drag with no tool, middle/right-drag, WASD or arrow keys.";
     hud();
   }
   function isBuildingTool(type) {
@@ -4447,7 +4447,7 @@
     ui.tool = (ui.tool === t) ? null : t;
     if (ui.tool !== "inspect") closeGh();
     var b = ui.tool && B[ui.tool];
-    $("hint").textContent = !ui.tool ? "Pick a tool to build. Drag with middle or right mouse, or WASD, to pan." : ui.tool === "demolish" ? "Tap a road, conduit or building to remove it (half refund)." : b.name + ": " + b.blurb + (!FIXED_ORIENTATION && b.rot ? " R rotates." : "");
+    $("hint").textContent = !ui.tool ? "Pick a tool to build. Pan: left-drag with no tool, middle/right-drag, WASD or arrow keys." : ui.tool === "demolish" ? "Tap a road, conduit or building to remove it (half refund)." : b.name + ": " + b.blurb + (!FIXED_ORIENTATION && b.rot ? " R rotates." : "");
     hud();
   }
   function selectedSpin() {
