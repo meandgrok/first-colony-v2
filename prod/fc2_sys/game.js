@@ -1529,6 +1529,45 @@
   var WC_GAP = 14, WC_EDGE = 8;
   var wcReturnFocus = null;
   var wcPlaced = { x: null, y: null, side: null };
+  var wcFit = null, wcPan = null, wcFitPending = false, wcPanelSig = null, wcCamLoose = null;
+  var WC_BOARDS = ["orders", "colony-pop", "settings-pop"];
+  function wcShown(id) {
+    var el = $(id);
+    if (!el || el.hidden) return false;
+    var cs = getComputedStyle(el);
+    return cs.display !== "none" && cs.visibility !== "hidden";
+  }
+  function wcStartPan(dx, dy) {
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    var dpr = dprOf();
+    var tx = Math.round((cam.x + dx) * dpr) / dpr, ty = Math.round((cam.y + dy) * dpr) / dpr;
+    // At 1x the whole map fits the view, but a right-side panel can cover part of it.
+    // Allow the small extra movement needed to show the selected building beside its card.
+    if (!wcCamLoose) wcCamLoose = { x: [cam.x, cam.x], y: [cam.y, cam.y] };
+    wcCamLoose.x = [Math.min(wcCamLoose.x[0], cam.x, tx), Math.max(wcCamLoose.x[1], cam.x, tx)];
+    wcCamLoose.y = [Math.min(wcCamLoose.y[0], cam.y, ty), Math.max(wcCamLoose.y[1], cam.y, ty)];
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cam.x = tx; cam.y = ty; wcPan = null; return;
+    }
+    wcPan = { sx: cam.x, sy: cam.y, tx: tx, ty: ty, start: performance.now(), z: cam.z, x: cam.x, y: cam.y };
+  }
+  function wcStepPan() {
+    if (!wcPan) return;
+    var p = wcPan;
+    if (!ui.insp || $("inspector").hidden || cam.z !== p.z || Math.abs(cam.x - p.x) > 0.01 || Math.abs(cam.y - p.y) > 0.01) {
+      wcPan = null; return;
+    }
+    var t = Math.min(1, Math.max(0, (performance.now() - p.start) / 320));
+    var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    cam.x = p.sx + (p.tx - p.sx) * e;
+    cam.y = p.sy + (p.ty - p.sy) * e;
+    snapCam();
+    p.x = cam.x; p.y = cam.y;
+    if (t >= 1) { cam.x = p.tx; cam.y = p.ty; wcPan = null; }
+  }
+  function wcResetFit() {
+    wcFit = null; wcPan = null; wcFitPending = false; wcPanelSig = null;
+  }
   function wcAnchor() {
     if (!ui.insp || !S) return null;
     var kind = ui.insp.kind;
@@ -1585,6 +1624,13 @@
     var L = ox + cam.x + a.c * T * cam.z, R = ox + cam.x + (a.c + a.w) * T * cam.z;
     var Tp = oy + cam.y + a.r * T * cam.z, Bt = oy + cam.y + (a.r + a.h) * T * cam.z;
     var pw = pane.width, ph = pane.height;
+    var anchorKey = a.c + "," + a.r + "," + a.w + "," + a.h;
+    var panelSig = WC_BOARDS.concat(["grok", "grok-chip"]).map(function (id) { return wcShown(id) ? "1" : "0"; }).join("") + ":" + Math.round(pw) + "x" + Math.round(ph) + ":" + cam.z;
+    if (wcPanelSig !== null && wcPanelSig !== panelSig) {
+      wcPan = null; wcFit = null; wcFitPending = true;
+    }
+    if (wcFit && wcFit.key !== anchorKey) { wcFit = null; wcPan = null; wcFitPending = true; }
+    wcPanelSig = panelSig;
     if (R < 0 || L > pw || Bt < 0 || Tp > ph) {
       // Object panned fully out of view. Keep an in-progress puzzle/skill check alive (clamped at the edge);
       // otherwise close the card cleanly.
@@ -1625,6 +1671,9 @@
       card.classList.add("wc-over-board");
       sideLimit = pw - WC_EDGE;
     }
+    if (wcFit && wcFit.width && card.offsetWidth > wcFit.width) card.style.width = wcFit.width + "px";
+    var narrowTitle = card.offsetWidth <= 320;
+    if (card.classList.contains("wc-narrow") !== narrowTitle) card.classList.toggle("wc-narrow", narrowTitle);
     var cw = card.offsetWidth, ch = card.offsetHeight;
     var obstacles = wcObstacleRects(pane);
     // Boards we sit above are not constraints; otherwise the reduced boundary already keeps us clear.
@@ -1697,6 +1746,253 @@
         card.classList.add("wc-over-board");
       }
     });
+    // ---- Keep both the selected object and its card visible. ----
+    var ow = R - L, oh = Bt - Tp;
+    var boardRects = [];
+    var highBoards = [];
+    WC_BOARDS.forEach(function (id) {
+      if (!wcShown(id)) return;
+      var er = $(id).getBoundingClientRect();
+      if (er.width < 2 || er.height < 2) return;
+      var q = { id: id, l: er.left - pane.left, t: er.top - pane.top, r: er.right - pane.left, b: er.bottom - pane.top };
+      boardRects.push(q);
+      // Colony and Settings sit outside the map pane and above the card.
+      if (raise && id !== "orders") highBoards.push({ l: q.l - WC_EDGE, t: q.t - WC_EDGE, r: q.r + WC_EDGE, b: q.b + WC_EDGE });
+    });
+    function objRect(dx, dy) { return { l: L + (dx || 0), t: Tp + (dy || 0), r: R + (dx || 0), b: Bt + (dy || 0) }; }
+    var hudHard = [];
+    ["grok", "grok-chip"].forEach(function (id) {
+      if (!wcShown(id)) return;
+      var er = $(id).getBoundingClientRect();
+      if (er.width >= 2 && er.height >= 2) hudHard.push({ l: er.left - pane.left, t: er.top - pane.top, r: er.right - pane.left, b: er.bottom - pane.top });
+    });
+    var cardBlockers = highBoards.slice();
+    var objectBlockers = boardRects.concat(hudHard);
+    function range(v, lo, hi) { return Math.max(lo, Math.min(v, Math.max(lo, hi))); }
+    function inside(q, l, t, r, b) { return q.l >= l - 1 && q.t >= t - 1 && q.r <= r + 1 && q.b <= b + 1; }
+    // Build a placement around an object translated by dx, dy.
+    function placement(side, dx, dy, width, bounds) {
+      var o = objRect(dx, dy), bl = bounds.l, br = bounds.r, bt = bounds.t, bb = bounds.b;
+      var height = ch, px, py;
+      if (!inside(o, bl, bt, br, bb)) return null;
+      var mx = (o.l + o.r) / 2, my = (o.t + o.b) / 2;
+      if (side === "right" || side === "left") {
+        px = side === "right" ? o.r + WC_GAP : o.l - WC_GAP - width;
+        height = Math.min(ch, bb - bt);
+        // Align the card to the object so the pointer meets its edge.
+        py = range(o.t - 6, bt, bb - height);
+      } else {
+        px = range(mx - width / 2, bl, br - width);
+        if (side === "below") {
+          py = o.b + WC_GAP;
+          height = Math.min(ch, bb - py);
+        } else {
+          height = Math.min(ch, o.t - WC_GAP - bt);
+          py = o.t - WC_GAP - height;
+        }
+        if (height < Math.min(ch, 200) - 0.5) return null;
+      }
+      if (side === "right" || side === "left") {
+        // If a shorter section is used (below Colony), keep the card usable.
+        if (height < Math.min(ch, 200)) return null;
+      }
+      if ((side === "right" || side === "left") &&
+          wcOverlapArea(px, py, width, height, cardBlockers.concat(hudHard)) > 0) {
+        var baseY = py;
+        var shiftFound = false;
+        var shifts = [];
+        cardBlockers.concat(hudHard).forEach(function (q) {
+          shifts.push({ y: q.b + WC_EDGE, h: Math.min(height, bb - (q.b + WC_EDGE)) });
+          shifts.push({ y: q.b + WC_EDGE, h: height });
+          shifts.push({ y: q.t - WC_EDGE - height, h: height });
+        });
+        shifts.sort(function (u, v) { return Math.abs(u.y - baseY) - Math.abs(v.y - baseY); });
+        for (var si = 0; si < shifts.length; si++) {
+          var sh = shifts[si];
+          if (sh.h < Math.min(ch, 200)) continue;
+          var ptr = sh.y + range(my - sh.y, 16, sh.h - 16);
+          if (ptr < o.t || ptr > o.b) continue;
+          if (sh.y < bt - 1 || sh.y + sh.h > bb + 1) continue;
+          if (wcOverlapArea(px, sh.y, width, sh.h, cardBlockers.concat(hudHard)) > 0) continue;
+          py = sh.y; height = sh.h; shiftFound = true; break;
+        }
+        if (!shiftFound) return null;
+      }
+      if (px < bl - 1 || px + width > br + 1 || py < bt - 1 || py + height > bb + 1) return null;
+      if (wcOverlapArea(px, py, width, height, highBoards) > 0) return null;
+      if (wcOverlapArea(px, py, width, height, hudHard) > 0) return null;
+      if (wcOverlapArea(o.l, o.t, ow, oh, objectBlockers) > ow * oh * 0.08) return null;
+      var cost = Math.abs(dx) + Math.abs(dy);
+      cost += wcOverlapArea(px, py, width, height, obstacles) / Math.max(1, width * height) * 160;
+      if (side === "above" || side === "below") cost += (ch - height) * 0.18 + (side === "above" ? 8 : 0);
+      if (side === "left") cost += 2;
+      return { side: side, x: px, y: py, w: width, h: height, dx: dx, dy: dy, cost: cost,
+        shrink: height < ch - 1 };
+    }
+
+    // Available sections of the map. In very narrow windows the card may cover the market,
+    // but it moves out from under Colony and Settings, which are stacked above it.
+    var sections = [{ l: WC_EDGE, t: WC_EDGE, r: sideLimit, b: limitB }];
+    if (raise && highBoards.length) {
+      var belowBoards = WC_EDGE;
+      highBoards.forEach(function (q) { belowBoards = Math.max(belowBoards, q.b); });
+      if (limitB - belowBoards >= 200) sections.push({ l: WC_EDGE, t: belowBoards, r: sideLimit, b: limitB });
+    }
+    // Tutorial call occupies the top-right or top area; a section below it can give a clean placement.
+    hudHard.forEach(function (q) {
+      if (limitB - (q.b + WC_EDGE) >= 240) sections.push({ l: WC_EDGE, t: q.b + WC_EDGE, r: sideLimit, b: limitB });
+    });
+
+    var currentCover = wcOverlapArea(pick.x, pick.y, cw, ch, [objRect(0, 0)]);
+    var objectCovered = wcOverlapArea(L, Tp, ow, oh, boardRects) > ow * oh * 0.08;
+    var highCovered = wcOverlapArea(pick.x, pick.y, cw, ch, highBoards) > 0;
+    var needsFix = currentCover > 4 || objectCovered || highCovered;
+
+    function bestOf(list) {
+      var best = null;
+      list.forEach(function (c) { if (c && (!best || c.cost < best.cost)) best = c; });
+      return best;
+    }
+    function sidePlan() {
+      var all = [];
+      sections.forEach(function (sec) {
+        var room = sec.b - sec.t;
+        if (room < oh - 1) return;
+        var space = sec.r - sec.l;
+        var width = Math.min(cw, Math.floor(space - ow - WC_GAP - 1));
+        if (width < Math.min(260, cw)) return;
+        ["right", "left"].forEach(function (side) {
+          var lo = side === "right" ? sec.l : sec.l + width + WC_GAP;
+          var hi = side === "right" ? sec.r - width - WC_GAP - ow : sec.r - ow;
+          if (hi < lo - 0.5) return;
+          var xs = [range(L, lo, hi), lo, Math.max(lo, hi)];
+          var ys = [range(Tp, sec.t, sec.b - oh), sec.t, Math.max(sec.t, sec.b - oh)];
+          // Step just clear of HUD panels.
+          objectBlockers.concat(obstacles).forEach(function (q) {
+            xs.push(range(q.l - ow - WC_EDGE, lo, hi), range(q.r + WC_EDGE, lo, hi));
+            ys.push(range(q.t - oh - WC_EDGE, sec.t, sec.b - oh), range(q.b + WC_EDGE, sec.t, sec.b - oh));
+          });
+          xs.forEach(function (xx) { ys.forEach(function (yy) {
+            var c = placement(side, xx - L, yy - Tp, width, sec);
+            if (c) { c.bounds = sec; all.push(c); }
+          }); });
+        });
+      });
+      return bestOf(all);
+    }
+    function verticalPlan(allowMove) {
+      var all = [];
+      sections.forEach(function (sec) {
+        if (sec.r - sec.l < cw - 1) return;
+        var width = cw;
+        var nx = ow <= sec.r - sec.l ? range(L, sec.l, sec.r - ow) : sec.l;
+        var xs = allowMove ? [nx] : [L];
+        var ys = [Tp];
+        if (allowMove) {
+          var ny = oh <= sec.b - sec.t ? range(Tp, sec.t, sec.b - oh) : sec.t;
+          ys.push(ny, sec.t, sec.b - oh);
+          var want = Math.min(ch, Math.max(200, Math.floor((sec.b - sec.t - oh - WC_GAP))));
+          // Give the card a comfortable height while moving the object as little as possible.
+          [Math.min(ch, 240), Math.min(ch, 320), want].forEach(function (hh) {
+            ys.push(sec.b - hh - WC_GAP - oh);
+            ys.push(sec.t + hh + WC_GAP);
+          });
+          objectBlockers.concat(obstacles).forEach(function (q) {
+            ys.push(q.b + WC_EDGE, q.t - WC_EDGE - oh);
+          });
+        }
+        xs.forEach(function (xx) { ys.forEach(function (yy) {
+          if (!allowMove && (xx !== L || yy !== Tp)) return;
+          ["below", "above"].forEach(function (side) {
+            var c = placement(side, xx - L, yy - Tp, width, sec);
+            if (c) {
+              c.bounds = sec;
+              // Prefer a taller card, but avoid unnecessary camera movement.
+              if (c.h < Math.min(ch, 280)) c.cost += (Math.min(ch, 280) - c.h) * 0.7;
+              all.push(c);
+            }
+          });
+        }); });
+      });
+      return bestOf(all);
+    }
+    function applyPlan(c, move) {
+      wcFit = { key: anchorKey, side: c.side, width: c.w < cw - 1 ? c.w : (wcFit && wcFit.width) || null,
+        bounds: c.bounds, vertical: c.side === "above" || c.side === "below" };
+      if (wcFit.width) {
+        card.style.width = wcFit.width + "px";
+        card.classList.toggle("wc-narrow", card.offsetWidth <= 320);
+        cw = card.offsetWidth;
+        maxX = Math.max(WC_EDGE, sideLimit - cw);
+        card.style.maxHeight = maxH + "px";
+        ch = card.offsetHeight;
+      }
+      if (move) wcStartPan(c.dx, c.dy);
+    }
+
+    var doPlan = wcFitPending;
+    wcFitPending = false;
+    if (doPlan) {
+      if (needsFix) {
+        var plan = sidePlan();
+        if (!plan) plan = verticalPlan(false) || verticalPlan(true);
+        if (plan) applyPlan(plan, true);
+      }
+    }
+
+    if (wcFit) {
+      var fitSide = wcFit.side;
+      var secNow = sections.filter(function (q) {
+        return Math.abs(q.t - wcFit.bounds.t) < 2 && Math.abs(q.r - wcFit.bounds.r) < 2;
+      })[0] || sections[0];
+      var placedNow = null;
+      if (wcPan) {
+        // Travel toward the planned arrangement without flipping the card back and forth.
+        var targetDx = wcPan.tx - cam.x, targetDy = wcPan.ty - cam.y;
+        placedNow = placement(fitSide, targetDx, targetDy, cw, secNow);
+        if (placedNow) {
+          placedNow.x += -targetDx;
+          placedNow.y += -targetDy;
+          // Keep the starting card within bounds; the object slides out from under it.
+          placedNow.x = clampX(placedNow.x);
+          placedNow.y = range(placedNow.y, WC_EDGE, limitB - placedNow.h);
+        }
+      } else {
+        placedNow = placement(fitSide, 0, 0, cw, secNow);
+        if (!placedNow) {
+          // The person may have panned manually. Re-place the card without moving the camera.
+          var alternatives = [];
+          sections.forEach(function (sec) {
+            ["right", "left", "below", "above"].forEach(function (sd) { alternatives.push(placement(sd, 0, 0, cw, sec)); });
+          });
+          placedNow = bestOf(alternatives);
+        }
+      }
+      if (placedNow) {
+        pick = placedNow;
+        if (placedNow.shrink) {
+          var shortened = Math.max(160, Math.floor(Math.min(limitB - placedNow.y, placedNow.h)));
+          card.style.maxHeight = shortened + "px";
+          ch = card.offsetHeight;
+          if (placedNow.side === "above" && !wcPan) pick.y = Tp - WC_GAP - ch;
+        }
+      }
+    } else if (needsFix && !doPlan) {
+      // Manual panning: never pull the camera back, but keep the card off the building when possible.
+      var manual = null, manualList = [];
+      sections.forEach(function (sec) {
+        ["right", "left", "below", "above"].forEach(function (sd) { manualList.push(placement(sd, 0, 0, cw, sec)); });
+      });
+      manual = bestOf(manualList);
+      if (manual) {
+        pick = manual;
+        if (manual.shrink) {
+          card.style.maxHeight = Math.max(160, Math.floor(manual.h)) + "px";
+          ch = card.offsetHeight;
+          if (manual.side === "above") pick.y = Tp - WC_GAP - ch;
+        }
+      }
+    }
     var x = Math.round(clampX(pick.x)), y = Math.round(Math.max(WC_EDGE, Math.min(pick.y, Math.max(WC_EDGE, limitB - ch))));
     if (wcPlaced.x !== x || wcPlaced.y !== y) {
       card.style.transform = "translate(" + x + "px," + y + "px)";
@@ -1716,6 +2012,17 @@
     }
     var offscreen = R < 0 || L > pw || Bt < 0 || Tp > ph;
     card.classList.toggle("no-arrow", offscreen);
+  }
+  // Re-place an open card as soon as any right-side panel opens or closes, including from the keyboard.
+  if (window.MutationObserver) {
+    var wcPanelObserver = new MutationObserver(function () {
+      var card = $("inspector");
+      if (card && !card.hidden && ui.insp && S) positionWorldCard();
+    });
+    WC_BOARDS.forEach(function (id) {
+      var el = $(id);
+      if (el) wcPanelObserver.observe(el, { attributes: true, attributeFilter: ["hidden", "class", "style"] });
+    });
   }
   function wcFocusCard() {
     var card = $("inspector"); if (!card || card.hidden) return;
@@ -1757,6 +2064,8 @@
     $("inspector").hidden = false;
     if (wasHidden) { resize(); clampCam(); }
     renderInspector();
+    wcResetFit();
+    wcFitPending = true;
     wcPlaced.side = null;
     positionWorldCard();
     // Keyboard: land focus on the card when it opens (not when a skill check swaps into an open card).
@@ -1782,6 +2091,7 @@
     $("insp-generic").hidden = true;
     if ($("insp-close")) $("insp-close").hidden = false;
     wcPrevKind = null;
+    wcResetFit();
     wcPlaced = { x: null, y: null, side: null };
     if (wasOpen) {
       resize(); clampCam();
@@ -4162,6 +4472,8 @@
     cam.y = Math.round(cam.y * dpr) / dpr;
   }
   function fitCam() {
+    wcCamLoose = null; wcPan = null;
+    if (ui.insp) { wcFit = null; wcFitPending = true; }
     applyTierScale(0);
     var v = viewSize();
     var leftPad = 12, rightPad = 12, topPad = 8, botPad = 8;
@@ -4196,8 +4508,16 @@
   }
   function clampCam() {
     var v = viewSize(), w = MW * T * cam.z, h = MH * T * cam.z;
-    cam.x = clampCamAxis(cam.x, v[0], w);
-    cam.y = clampCamAxis(cam.y, v[1], h);
+    var nx = clampCamAxis(cam.x, v[0], w), ny = clampCamAxis(cam.y, v[1], h);
+    // Preserve a camera position chosen to uncover a building; don't snap back when closing its card.
+    function keep(pos, normal, allowed) {
+      if (!allowed || pos === normal) return normal;
+      if (pos >= allowed[0] && pos <= allowed[1]) return pos;
+      var edge = pos < allowed[0] ? allowed[0] : allowed[1];
+      return Math.abs(edge - pos) < Math.abs(normal - pos) ? edge : normal;
+    }
+    cam.x = keep(cam.x, nx, wcCamLoose && wcCamLoose.x);
+    cam.y = keep(cam.y, ny, wcCamLoose && wcCamLoose.y);
     snapCam();
   }
   function screenToTile(sx, sy) { return [Math.floor((sx - cam.x) / (T * cam.z)), Math.floor((sy - cam.y) / (T * cam.z))]; }
@@ -4214,6 +4534,8 @@
     if ($("b-zin")) $("b-zin").disabled = (zt >= 2);
   }
   function setZoomTier(tier, focusTile) {
+    wcCamLoose = null; wcPan = null;
+    if (ui.insp) { wcFit = null; wcFitPending = true; }
     var v = viewSize();
     if (tier <= 0) { fitCam(); updateZoomPill(); return; }
     var wx = (v[0] / 2 - cam.x) / cam.z, wy = (v[1] / 2 - cam.y) / cam.z;
@@ -4228,6 +4550,8 @@
     updateZoomPill();
   }
   function stepZoomTier(delta, sx, sy) {
+    wcCamLoose = null; wcPan = null;
+    if (ui.insp) { wcFit = null; wcFitPending = true; }
     var cur = zoomTier();
     var next = Math.max(0, Math.min(2, cur + (delta > 0 ? 1 : -1)));
     if (next === cur) return false;
@@ -5549,7 +5873,7 @@
         ui.drag = { x: ui.downAt[0], y: ui.downAt[1], cx: cam.x, cy: cam.y };
         cv.classList.add("dragging");
       }
-      if (ui.drag) { cam.x = ui.drag.cx + p[0] - ui.drag.x; cam.y = ui.drag.cy + p[1] - ui.drag.y; clampCam(); return; }
+      if (ui.drag) { wcPan = null; cam.x = ui.drag.cx + p[0] - ui.drag.x; cam.y = ui.drag.cy + p[1] - ui.drag.y; clampCam(); return; }
       var t = screenToTile(p[0], p[1]); ui.hover = t;
       if (ui.painting) { paintLine(ui.lastPaint, t, false); ui.lastPaint = t; hud(); }
     });
@@ -5815,6 +6139,7 @@
     if (!dx && Math.abs(panVel.x) < 3) panVel.x = 0;
     if (!dy && Math.abs(panVel.y) < 3) panVel.y = 0;
     if (!panVel.x && !panVel.y) return;
+    wcPan = null;
     var bx = cam.x, by = cam.y;
     cam.x += panVel.x * dt / 1000; cam.y += panVel.y * dt / 1000;
     clampCam();
@@ -5832,6 +6157,7 @@
     tickTutorial(dt);
     tickNcAutoDescent(dt);
     stepKeyboardPan(dt);
+    wcStepPan();
     render();
     requestAnimationFrame(loop);
   }
