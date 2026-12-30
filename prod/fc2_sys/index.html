@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2a1710">
 <title>firstCOLONY</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="app.css?v=27">
+<link rel="stylesheet" href="app.css?v=28">
 <link rel="stylesheet" href="rw-shell.css?v=1">
 </head>
 <body class="rw-shell-body">
@@ -86,7 +86,7 @@
   <main id="stage">
     <div id="map-pane">
       <canvas id="world" aria-label="Colony map"></canvas>
-      <div id="bb-callout" hidden aria-hidden="true"><span class="bbc-dot"></span><span class="bbc-txt">BUILD IN PANEL</span><span class="bbc-arrow">&#8594;</span></div>
+      <div id="bb-callout" hidden aria-hidden="true"><span class="bbc-dot"></span><span class="bbc-txt">BUILD HERE</span></div>
 
       <div id="map-hud-right">
         <button type="button" id="zoom-pill" class="hud-pill" data-tip="Click to cycle zoom tier (1× Map · 2× Interior · 4× Detail)">
@@ -312,216 +312,217 @@
         <input id="cheat-in" type="text" spellcheck="false" placeholder="motherlode · kaching · rations · sandbox" aria-label="Cheat command">
       </form>
       <div id="loading">Loading the landing zone…</div>
+
+      <!-- In-world building card: mini-games and building views float next to their object on the map (was the docked right-hand inspector) -->
+      <aside id="inspector" class="world-card" hidden role="dialog" aria-labelledby="insp-title" tabindex="-1">
+        <div class="insp-head">
+          <canvas id="insp-ico" width="36" height="36" aria-hidden="true"></canvas>
+          <div class="insp-titles">
+            <span class="insp-kicker" id="insp-kicker">BUILDING INSPECTOR</span>
+            <b id="insp-title">ROCKET CATCHER</b>
+          </div>
+          <button type="button" id="insp-close" class="x" aria-label="Close inspector">×</button>
+        </div>
+
+        <div class="insp-scroll">
+          <!-- Docked Builder Box assembly mini-game (Pipe Dream / Gear Snap) -->
+          <section id="builderbox" class="insp-body" hidden aria-label="Builder Box assembly puzzle">
+            <div class="bb-head">
+              <div>
+                <span class="bb-kicker" id="bb-kicker">BUILDER BOX · ASSEMBLY</span>
+                <b id="bb-title">Mini Pipe Dream</b>
+              </div>
+              <button type="button" id="bb-cancel" class="x" aria-label="Cancel assembly" data-tip="Cancel (Esc)">×</button>
+            </div>
+            <p class="bb-sub" id="bb-sub">Tap tiles to rotate until power flows from IN to OUT.</p>
+            <div class="bb-body" id="bb-body"></div>
+            <div class="bb-foot">
+              <span class="bb-status" id="bb-status">Connect IN → OUT</span>
+              <button type="button" id="bb-back" class="tb bb-cancel-btn">Cancel</button>
+            </div>
+          </section>
+
+          <!-- Docked Rocket Catch / Launch Skill Check + Live Angled Chopsticks Cam -->
+          <section id="skillcheck" class="insp-body" hidden aria-label="Rocket skill check">
+            <div class="insp-preview sc-prev">
+              <canvas id="sc-cine-cv" width="320" height="196" aria-label="Angled rocket catch view"></canvas>
+              <span class="insp-cap" id="sc-cine-cap">CATCH CAM · CHOPSTICK ARMS</span>
+            </div>
+            <div class="sc-head">
+              <div>
+                <span class="sc-kicker" id="sc-kicker">INCOMING COLONY ROCKET · CATCH LOCK</span>
+                <b id="sc-title">Clamp the Chopstick Arms!</b>
+              </div>
+              <div class="sc-pips" id="sc-pips"></div>
+            </div>
+            <p class="sc-sub" id="sc-sub">Press <b>SPACE</b> or <b>Click</b> inside the glowing zone to lock in.</p>
+            <div class="sc-track" id="sc-track">
+              <div class="sc-ticks" aria-hidden="true"></div>
+              <div class="sc-zone" id="sc-zone"></div>
+              <div class="sc-sweet" id="sc-sweet"></div>
+              <div class="sc-needle" id="sc-needle"></div>
+              <div class="sc-sparks" id="sc-sparks" aria-hidden="true"></div>
+            </div>
+            <div class="sc-foot">
+              <span class="sc-status" id="sc-status">Ready — hit the amber band</span>
+              <button type="button" id="sc-hit" class="go sc-btn">LOCK IN [SPACE]</button>
+            </div>
+          </section>
+
+          <!-- Docked Setup Rocket Touchdown Cinematic -->
+          <section id="rocket-cine" class="insp-body" hidden aria-label="Rocket touchdown view">
+            <div class="insp-preview rc-prev">
+              <canvas id="rc-cine-cv" width="320" height="196" aria-label="Angled Setup Rocket descent view"></canvas>
+              <span class="insp-cap" id="rc-cine-cap">TOUCHDOWN CAM · SETUP ROCKET</span>
+            </div>
+            <div class="insp-cards">
+              <div class="insp-card">
+                <span class="ic-k">PHASE</span>
+                <b id="rc-phase" class="ok">Descending</b>
+              </div>
+              <div class="insp-card">
+                <span class="ic-k">PAYLOAD</span>
+                <b id="rc-payload">Starter Kit</b>
+              </div>
+            </div>
+            <p id="rc-status" class="cp-status">Retro-thrusters firing — descending to the Mars landing zone.</p>
+          </section>
+          <!-- Rocket Catcher docked view -->
+          <section id="catcher-panel" class="insp-body" hidden aria-label="Rocket Catcher tower controls">
+            <div class="insp-preview">
+              <canvas id="insp-catcher-cv" width="320" height="196" aria-label="Angled catch view"></canvas>
+              <span class="insp-cap">CATCH VIEW · ANGLED DETAIL</span>
+            </div>
+            <div class="insp-cards">
+              <div class="insp-card">
+                <span class="ic-k">POWER</span>
+                <b id="cp-power" class="ok">Powered</b>
+              </div>
+              <div class="insp-card">
+                <span class="ic-k">ROCKET</span>
+                <b id="cp-rocket">Starship on pad</b>
+              </div>
+            </div>
+            <div class="insp-row">
+              <span class="ir-label">CHOPSTICK ARMS</span>
+              <div class="seg" role="group" aria-label="Chopstick arms">
+                <button type="button" id="cp-arm-open" class="seg-btn on">OPEN</button>
+                <button type="button" id="cp-arm-closed" class="seg-btn">CLOSED</button>
+              </div>
+            </div>
+            <p id="cp-status" class="cp-status"></p>
+            <div class="insp-cta">
+              <button type="button" id="cp-call" class="go insp-btn-catch">CATCH</button>
+              <button type="button" id="cp-launch" class="go insp-btn-launch">LAUNCH</button>
+            </div>
+            <button type="button" id="cp-orders" class="tb insp-full">◎ EARTH ORDERS</button>
+          </section>
+
+          <!-- Greenhouse docked view -->
+          <section id="gh" class="insp-body" hidden aria-label="Greenhouse interior">
+            <div class="insp-preview gh-prev">
+              <div class="insp-prev-bar">
+                <span>ZOOM ×4 · GREENHOUSE INTERIOR</span>
+                <span class="insp-pill-teal">LINKED ON MAP</span>
+              </div>
+              <canvas id="insp-gh-cv" width="320" height="168" aria-label="Greenhouse top-down interior"></canvas>
+              <span class="insp-cap">HYDROPONIC BEDS · 5 PLANTING SLOTS</span>
+            </div>
+            <div class="insp-cards">
+              <div class="insp-card">
+                <span class="ic-k">POWER</span>
+                <b id="gh-power" class="ok">Powered · -2⚡</b>
+              </div>
+              <div class="insp-card">
+                <span class="ic-k">COLONY FOOD</span>
+                <b id="gh-food-stat">20 ❀</b>
+              </div>
+            </div>
+            <div class="insp-subhead">
+              <span>PLANTING &amp; TENDING</span>
+              <small id="gh-growth-note">9s / stage when powered</small>
+            </div>
+            <div id="gh-slots"></div>
+            <div class="toolrow insp-gh-actions">
+              <button type="button" id="gh-plant" class="tb">Plant All</button>
+              <button type="button" id="gh-tend" class="tb">Tend All</button>
+              <button type="button" id="gh-harvest" class="go">Harvest Ripe</button>
+            </div>
+            <div class="insp-damage">
+              <div class="insp-subhead">
+                <span>HULL &amp; GLASS INTEGRITY</span>
+                <b id="gh-hp-val">100%</b>
+              </div>
+              <div class="hp-bar"><div id="gh-hp-fill" style="width:100%"></div></div>
+              <div class="hp-row">
+                <span id="gh-hp-status" class="small">100% Intact · Seals nominal</span>
+                <button type="button" id="gh-repair" class="tb" hidden>Repair (15¢)</button>
+              </div>
+            </div>
+          </section>
+
+
+          <!-- Pass 4: Living TerraFab Chip-Lasering Mini-Game (docked inspector) -->
+          <section id="tf" class="insp-body" hidden aria-label="TerraFab Chip-Lasering Console">
+            <div class="insp-preview tf-prev">
+              <div class="insp-prev-bar">
+                <span>UV WAFER ALIGNMENT</span>
+                <span class="insp-pill-teal" id="tf-pill">ALIGN 3 RINGS</span>
+              </div>
+              <canvas id="tf-wafer-cv" width="320" height="232" aria-label="Silicon wafer with three concentric alignment rings"></canvas>
+              <div class="tf-status-bar" id="tf-status">Operate console dials to align all 3 traces to top UV emitter</div>
+              <div class="tf-grade-bar" id="tf-grade-bar">Forecast: ✦ Precision · 0 extra turns</div>
+            </div>
+            <div class="insp-subhead">
+              <span>APOLLO ROTARY DIALS</span>
+              <small>ONE-WAY · 45° STEP</small>
+            </div>
+            <div class="tf-dials" role="group" aria-label="Wafer ring rotary dials">
+              <button type="button" id="tf-dial-0" class="tf-dial" data-ring="0" data-dir="cw">
+                <span class="tf-dial-top"><span class="tf-dial-name">OUTER</span><i class="tf-led" id="tf-led-0"></i></span>
+                <span class="tf-knob" id="tf-knob-0"><span class="tf-knob-ptr"></span></span>
+                <span class="tf-dial-dir">↻ CW</span>
+              </button>
+              <button type="button" id="tf-dial-1" class="tf-dial" data-ring="1" data-dir="ccw">
+                <span class="tf-dial-top"><span class="tf-dial-name">MIDDLE</span><i class="tf-led" id="tf-led-1"></i></span>
+                <span class="tf-knob" id="tf-knob-1"><span class="tf-knob-ptr"></span></span>
+                <span class="tf-dial-dir">↺ CCW</span>
+              </button>
+              <button type="button" id="tf-dial-2" class="tf-dial" data-ring="2" data-dir="cw">
+                <span class="tf-dial-top"><span class="tf-dial-name">INNER</span><i class="tf-led" id="tf-led-2"></i></span>
+                <span class="tf-knob" id="tf-knob-2"><span class="tf-knob-ptr"></span></span>
+                <span class="tf-dial-dir">↻ CW</span>
+              </button>
+            </div>
+            <div class="insp-cards">
+              <div class="insp-card"><span class="ic-k">STATUS</span><b id="tf-status-card">Idle</b></div>
+              <div class="insp-card"><span class="ic-k">POWER</span><b id="tf-power-card">● Powered</b></div>
+              <div class="insp-card"><span class="ic-k">ROAD</span><b id="tf-road-card">Connected</b></div>
+              <div class="insp-card"><span class="ic-k">COLONY CHIPS</span><b id="tf-chips-card">0 ▣ Stock</b></div>
+              <div class="insp-card tf-grades-card"><span class="ic-k">BY GRADE</span><b id="tf-grades-card">0B · 0E · 0P</b></div>
+              <div class="insp-card"><span class="ic-k">LASERED HERE</span><b id="tf-lasered-card">0 ✦ Etched</b></div>
+              <div class="insp-card"><span class="ic-k">TOTAL MADE</span><b id="tf-total-card">0 ▣ Lifetime</b></div>
+            </div>
+          </section>
+
+          <!-- Generic docked view for Solar, Habitat, Landing Pad, Setup Rocket -->
+          <section id="insp-generic" class="insp-body" hidden aria-label="Building details">
+            <div class="insp-preview gen-prev">
+              <canvas id="insp-gen-cv" width="320" height="168" aria-label="Building top-down detail"></canvas>
+              <span class="insp-cap" id="insp-gen-cap">TOP-DOWN DETAIL</span>
+            </div>
+            <div class="insp-cards" id="insp-gen-cards"></div>
+            <p id="insp-gen-desc" class="cp-status"></p>
+            <div class="insp-cta" id="insp-gen-actions"></div>
+          </section>
+        </div>
+      </aside>
     </div>
 
-    <!-- Docked right-hand building inspector (never floats over map/HUD/console) -->
-    <aside id="inspector" hidden aria-label="Building inspector">
-      <div class="insp-head">
-        <canvas id="insp-ico" width="36" height="36" aria-hidden="true"></canvas>
-        <div class="insp-titles">
-          <span class="insp-kicker" id="insp-kicker">BUILDING INSPECTOR</span>
-          <b id="insp-title">ROCKET CATCHER</b>
-        </div>
-        <button type="button" id="insp-close" class="x" aria-label="Close inspector">×</button>
-      </div>
-
-      <div class="insp-scroll">
-        <!-- Docked Builder Box assembly mini-game (Pipe Dream / Gear Snap) -->
-        <section id="builderbox" class="insp-body" hidden aria-label="Builder Box assembly puzzle">
-          <div class="bb-head">
-            <div>
-              <span class="bb-kicker" id="bb-kicker">BUILDER BOX · ASSEMBLY</span>
-              <b id="bb-title">Mini Pipe Dream</b>
-            </div>
-            <button type="button" id="bb-cancel" class="x" aria-label="Cancel assembly" data-tip="Cancel (Esc)">×</button>
-          </div>
-          <p class="bb-sub" id="bb-sub">Tap tiles to rotate until power flows from IN to OUT.</p>
-          <div class="bb-body" id="bb-body"></div>
-          <div class="bb-foot">
-            <span class="bb-status" id="bb-status">Connect IN → OUT</span>
-            <button type="button" id="bb-back" class="tb bb-cancel-btn">Cancel</button>
-          </div>
-        </section>
-
-        <!-- Docked Rocket Catch / Launch Skill Check + Live Angled Chopsticks Cam -->
-        <section id="skillcheck" class="insp-body" hidden aria-label="Rocket skill check">
-          <div class="insp-preview sc-prev">
-            <canvas id="sc-cine-cv" width="320" height="196" aria-label="Angled rocket catch view"></canvas>
-            <span class="insp-cap" id="sc-cine-cap">CATCH CAM · CHOPSTICK ARMS</span>
-          </div>
-          <div class="sc-head">
-            <div>
-              <span class="sc-kicker" id="sc-kicker">INCOMING COLONY ROCKET · CATCH LOCK</span>
-              <b id="sc-title">Clamp the Chopstick Arms!</b>
-            </div>
-            <div class="sc-pips" id="sc-pips"></div>
-          </div>
-          <p class="sc-sub" id="sc-sub">Press <b>SPACE</b> or <b>Click</b> inside the glowing zone to lock in.</p>
-          <div class="sc-track" id="sc-track">
-            <div class="sc-ticks" aria-hidden="true"></div>
-            <div class="sc-zone" id="sc-zone"></div>
-            <div class="sc-sweet" id="sc-sweet"></div>
-            <div class="sc-needle" id="sc-needle"></div>
-            <div class="sc-sparks" id="sc-sparks" aria-hidden="true"></div>
-          </div>
-          <div class="sc-foot">
-            <span class="sc-status" id="sc-status">Ready — hit the amber band</span>
-            <button type="button" id="sc-hit" class="go sc-btn">LOCK IN [SPACE]</button>
-          </div>
-        </section>
-
-        <!-- Docked Setup Rocket Touchdown Cinematic -->
-        <section id="rocket-cine" class="insp-body" hidden aria-label="Rocket touchdown view">
-          <div class="insp-preview rc-prev">
-            <canvas id="rc-cine-cv" width="320" height="196" aria-label="Angled Setup Rocket descent view"></canvas>
-            <span class="insp-cap" id="rc-cine-cap">TOUCHDOWN CAM · SETUP ROCKET</span>
-          </div>
-          <div class="insp-cards">
-            <div class="insp-card">
-              <span class="ic-k">PHASE</span>
-              <b id="rc-phase" class="ok">Descending</b>
-            </div>
-            <div class="insp-card">
-              <span class="ic-k">PAYLOAD</span>
-              <b id="rc-payload">Starter Kit</b>
-            </div>
-          </div>
-          <p id="rc-status" class="cp-status">Retro-thrusters firing — descending to the Mars landing zone.</p>
-        </section>
-        <!-- Rocket Catcher docked view -->
-        <section id="catcher-panel" class="insp-body" hidden aria-label="Rocket Catcher tower controls">
-          <div class="insp-preview">
-            <canvas id="insp-catcher-cv" width="320" height="196" aria-label="Angled catch view"></canvas>
-            <span class="insp-cap">CATCH VIEW · ANGLED DETAIL</span>
-          </div>
-          <div class="insp-cards">
-            <div class="insp-card">
-              <span class="ic-k">POWER</span>
-              <b id="cp-power" class="ok">Powered</b>
-            </div>
-            <div class="insp-card">
-              <span class="ic-k">ROCKET</span>
-              <b id="cp-rocket">Starship on pad</b>
-            </div>
-          </div>
-          <div class="insp-row">
-            <span class="ir-label">CHOPSTICK ARMS</span>
-            <div class="seg" role="group" aria-label="Chopstick arms">
-              <button type="button" id="cp-arm-open" class="seg-btn on">OPEN</button>
-              <button type="button" id="cp-arm-closed" class="seg-btn">CLOSED</button>
-            </div>
-          </div>
-          <p id="cp-status" class="cp-status"></p>
-          <div class="insp-cta">
-            <button type="button" id="cp-call" class="go insp-btn-catch">CATCH</button>
-            <button type="button" id="cp-launch" class="go insp-btn-launch">LAUNCH</button>
-          </div>
-          <button type="button" id="cp-orders" class="tb insp-full">◎ EARTH ORDERS</button>
-        </section>
-
-        <!-- Greenhouse docked view -->
-        <section id="gh" class="insp-body" hidden aria-label="Greenhouse interior">
-          <div class="insp-preview gh-prev">
-            <div class="insp-prev-bar">
-              <span>ZOOM ×4 · GREENHOUSE INTERIOR</span>
-              <span class="insp-pill-teal">LINKED ON MAP</span>
-            </div>
-            <canvas id="insp-gh-cv" width="320" height="168" aria-label="Greenhouse top-down interior"></canvas>
-            <span class="insp-cap">HYDROPONIC BEDS · 5 PLANTING SLOTS</span>
-          </div>
-          <div class="insp-cards">
-            <div class="insp-card">
-              <span class="ic-k">POWER</span>
-              <b id="gh-power" class="ok">Powered · -2⚡</b>
-            </div>
-            <div class="insp-card">
-              <span class="ic-k">COLONY FOOD</span>
-              <b id="gh-food-stat">20 ❀</b>
-            </div>
-          </div>
-          <div class="insp-subhead">
-            <span>PLANTING &amp; TENDING</span>
-            <small id="gh-growth-note">9s / stage when powered</small>
-          </div>
-          <div id="gh-slots"></div>
-          <div class="toolrow insp-gh-actions">
-            <button type="button" id="gh-plant" class="tb">Plant All</button>
-            <button type="button" id="gh-tend" class="tb">Tend All</button>
-            <button type="button" id="gh-harvest" class="go">Harvest Ripe</button>
-          </div>
-          <div class="insp-damage">
-            <div class="insp-subhead">
-              <span>HULL &amp; GLASS INTEGRITY</span>
-              <b id="gh-hp-val">100%</b>
-            </div>
-            <div class="hp-bar"><div id="gh-hp-fill" style="width:100%"></div></div>
-            <div class="hp-row">
-              <span id="gh-hp-status" class="small">100% Intact · Seals nominal</span>
-              <button type="button" id="gh-repair" class="tb" hidden>Repair (15¢)</button>
-            </div>
-          </div>
-        </section>
-
-
-        <!-- Pass 4: Living TerraFab Chip-Lasering Mini-Game (docked inspector) -->
-        <section id="tf" class="insp-body" hidden aria-label="TerraFab Chip-Lasering Console">
-          <div class="insp-preview tf-prev">
-            <div class="insp-prev-bar">
-              <span>UV WAFER ALIGNMENT</span>
-              <span class="insp-pill-teal" id="tf-pill">ALIGN 3 RINGS</span>
-            </div>
-            <canvas id="tf-wafer-cv" width="320" height="232" aria-label="Silicon wafer with three concentric alignment rings"></canvas>
-            <div class="tf-status-bar" id="tf-status">Operate console dials to align all 3 traces to top UV emitter</div>
-            <div class="tf-grade-bar" id="tf-grade-bar">Forecast: ✦ Precision · 0 extra turns</div>
-          </div>
-          <div class="insp-subhead">
-            <span>APOLLO ROTARY DIALS</span>
-            <small>ONE-WAY · 45° STEP</small>
-          </div>
-          <div class="tf-dials" role="group" aria-label="Wafer ring rotary dials">
-            <button type="button" id="tf-dial-0" class="tf-dial" data-ring="0" data-dir="cw">
-              <span class="tf-dial-top"><span class="tf-dial-name">OUTER</span><i class="tf-led" id="tf-led-0"></i></span>
-              <span class="tf-knob" id="tf-knob-0"><span class="tf-knob-ptr"></span></span>
-              <span class="tf-dial-dir">↻ CW</span>
-            </button>
-            <button type="button" id="tf-dial-1" class="tf-dial" data-ring="1" data-dir="ccw">
-              <span class="tf-dial-top"><span class="tf-dial-name">MIDDLE</span><i class="tf-led" id="tf-led-1"></i></span>
-              <span class="tf-knob" id="tf-knob-1"><span class="tf-knob-ptr"></span></span>
-              <span class="tf-dial-dir">↺ CCW</span>
-            </button>
-            <button type="button" id="tf-dial-2" class="tf-dial" data-ring="2" data-dir="cw">
-              <span class="tf-dial-top"><span class="tf-dial-name">INNER</span><i class="tf-led" id="tf-led-2"></i></span>
-              <span class="tf-knob" id="tf-knob-2"><span class="tf-knob-ptr"></span></span>
-              <span class="tf-dial-dir">↻ CW</span>
-            </button>
-          </div>
-          <div class="insp-cards">
-            <div class="insp-card"><span class="ic-k">STATUS</span><b id="tf-status-card">Idle</b></div>
-            <div class="insp-card"><span class="ic-k">POWER</span><b id="tf-power-card">● Powered</b></div>
-            <div class="insp-card"><span class="ic-k">ROAD</span><b id="tf-road-card">Connected</b></div>
-            <div class="insp-card"><span class="ic-k">COLONY CHIPS</span><b id="tf-chips-card">0 ▣ Stock</b></div>
-            <div class="insp-card tf-grades-card"><span class="ic-k">BY GRADE</span><b id="tf-grades-card">0B · 0E · 0P</b></div>
-            <div class="insp-card"><span class="ic-k">LASERED HERE</span><b id="tf-lasered-card">0 ✦ Etched</b></div>
-            <div class="insp-card"><span class="ic-k">TOTAL MADE</span><b id="tf-total-card">0 ▣ Lifetime</b></div>
-          </div>
-        </section>
-
-        <!-- Generic docked view for Solar, Habitat, Landing Pad, Setup Rocket -->
-        <section id="insp-generic" class="insp-body" hidden aria-label="Building details">
-          <div class="insp-preview gen-prev">
-            <canvas id="insp-gen-cv" width="320" height="168" aria-label="Building top-down detail"></canvas>
-            <span class="insp-cap" id="insp-gen-cap">TOP-DOWN DETAIL</span>
-          </div>
-          <div class="insp-cards" id="insp-gen-cards"></div>
-          <p id="insp-gen-desc" class="cp-status"></p>
-          <div class="insp-cta" id="insp-gen-actions"></div>
-        </section>
-      </div>
-    </aside>
   </main>
 </div>
 <script src="art.js?v=25"></script>
-<script src="game.js?v=28"></script>
+<script src="game.js?v=29"></script>
 <script src="rw-shell.js?v=2" data-rom-name="firstCOLONY" data-rom-id="elle.fc2"></script>
 </body>
 </html>

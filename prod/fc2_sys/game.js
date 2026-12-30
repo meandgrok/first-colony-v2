@@ -1519,6 +1519,146 @@
     var dw = Math.max(1, Math.round(iw * sc)), dh = Math.max(1, Math.round(ih * sc));
     g.drawImage(img, Math.round((icv.width - dw) / 2), Math.round((icv.height - dh) / 2), dw, dh);
   }
+
+  // ---------- Dec 30: in-world building card ----------
+  // Mini-games (Builder Box assembly, TerraFab chip etch, rocket catch/launch skill check) and the other
+  // building views used to open in a docked right-hand panel. They now float as a card on the map, anchored
+  // beside the object they belong to: it prefers the right side, flips to the left near the right edge,
+  // drops below/above when neither side fits, stays fully inside the map pane, follows the object while the
+  // camera pans, and closes cleanly when its building is gone or panned fully out of view.
+  var WC_GAP = 14, WC_EDGE = 8;
+  var wcReturnFocus = null;
+  var wcPlaced = { x: null, y: null, side: null };
+  function wcAnchor() {
+    if (!ui.insp || !S) return null;
+    var kind = ui.insp.kind;
+    if (kind === "builderbox") {
+      if (!BB.pending) return { gone: true };
+      var pf = bldFootprint(BB.pending);
+      return { c: BB.pending.c, r: BB.pending.r, w: pf[0], h: pf[1] };
+    }
+    if (kind === "setup_rocket" || kind === "setup_touchdown") {
+      var sr = S.setupRocket;
+      return sr ? { c: sr.c, r: sr.r, w: 2, h: 2 } : { gone: true };
+    }
+    var id = ui.insp.id;
+    if (id == null && kind === "skillcheck") id = SC.targetId;
+    if (id == null && kind === "catcher") { var cb = catcherBld(); id = cb ? cb.id : null; }
+    var b = S.blds.filter(function (x) { return x.id === id; })[0];
+    if (!b) return { gone: true };
+    var f = bldFootprint(b);
+    return { c: b.c, r: b.r, w: f[0], h: f[1] };
+  }
+  function wcObstacleRects(pane) {
+    var out = [];
+    ["orders", "tools", "build-dock", "step1-card", "grok", "goal"].forEach(function (id) {
+      var p = $(id);
+      if (!p || p.hidden) return;
+      var cs = getComputedStyle(p);
+      if (cs.display === "none" || cs.visibility === "hidden") return;
+      var r = p.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      out.push({ l: r.left - pane.left, t: r.top - pane.top, r: r.right - pane.left, b: r.bottom - pane.top });
+    });
+    return out;
+  }
+  function wcOverlapArea(x, y, w, h, rects) {
+    var a = 0;
+    rects.forEach(function (q) {
+      var ow = Math.min(x + w, q.r) - Math.max(x, q.l), oh = Math.min(y + h, q.b) - Math.max(y, q.t);
+      if (ow > 0 && oh > 0) a += ow * oh;
+    });
+    return a;
+  }
+  function positionWorldCard() {
+    var card = $("inspector");
+    if (!card || card.hidden || !ui.insp || !S) return;
+    if (ui.titleOpen) { closeInspector(); return; }
+    var a = wcAnchor();
+    if (!a || a.gone) {
+      // Building demolished or setup rocket gone: close cleanly (a running skill check ends on its own).
+      if (!SC.active && !BB.active) closeInspector();
+      return;
+    }
+    var paneEl = $("map-pane"), pane = paneEl.getBoundingClientRect(), rc = cv.getBoundingClientRect();
+    var ox = rc.left - pane.left, oy = rc.top - pane.top;
+    var L = ox + cam.x + a.c * T * cam.z, R = ox + cam.x + (a.c + a.w) * T * cam.z;
+    var Tp = oy + cam.y + a.r * T * cam.z, Bt = oy + cam.y + (a.r + a.h) * T * cam.z;
+    var pw = pane.width, ph = pane.height;
+    if (R < 0 || L > pw || Bt < 0 || Tp > ph) {
+      // Object panned fully out of view. Keep an in-progress puzzle/skill check alive (clamped at the edge);
+      // otherwise close the card cleanly.
+      if (!SC.active && !BB.active) { closeInspector(); return; }
+    }
+    // Keep clear of the bottom build drawer / dock: shrink the card (it scrolls) to the space above them.
+    var limitB = ph - WC_EDGE;
+    ["tools", "build-dock"].forEach(function (id) {
+      var el = $(id); if (!el || el.hidden) return;
+      var er = el.getBoundingClientRect();
+      if (er.height < 2 || getComputedStyle(el).display === "none") return;
+      var top = er.top - pane.top - WC_EDGE;
+      if (top > 160) limitB = Math.min(limitB, top);
+    });
+    var maxH = Math.max(160, Math.floor(limitB - WC_EDGE));
+    if (card.style.maxHeight !== maxH + "px") card.style.maxHeight = maxH + "px";
+    var cw = card.offsetWidth, ch = card.offsetHeight;
+    var obstacles = wcObstacleRects(pane).filter(function (q, i) { return true; });
+    obstacles = obstacles.filter(function (q) { return q.t < limitB; });
+    var maxX = Math.max(WC_EDGE, pw - cw - WC_EDGE), maxY = Math.max(WC_EDGE, limitB - ch);
+    function clampX(x) { return Math.max(WC_EDGE, Math.min(x, maxX)); }
+    function clampY(y) { return Math.max(WC_EDGE, Math.min(y, maxY)); }
+    var midY = (Tp + Bt) / 2, midX = (L + R) / 2;
+    var ySide = clampY(Tp - 6);
+    var cands = [];
+    var rx = R + WC_GAP, lx = L - WC_GAP - cw;
+    if (rx + cw <= pw - WC_EDGE) cands.push({ side: "right", x: rx, y: ySide });
+    if (lx >= WC_EDGE) cands.push({ side: "left", x: lx, y: ySide });
+    var xMid = clampX(midX - cw / 2);
+    if (Bt + WC_GAP + ch <= limitB) cands.push({ side: "below", x: xMid, y: Bt + WC_GAP });
+    if (Tp - WC_GAP - ch >= WC_EDGE) cands.push({ side: "above", x: xMid, y: Tp - WC_GAP - ch });
+    var pick = null;
+    for (var i = 0; i < cands.length && !pick; i++) {
+      if (wcOverlapArea(cands[i].x, cands[i].y, cw, ch, obstacles) === 0) pick = cands[i];
+    }
+    if (!pick && cands.length) {
+      // Every fitting side touches a HUD panel: take the one that covers the least of it.
+      pick = cands[0]; var best = Infinity;
+      cands.forEach(function (c) { var o = wcOverlapArea(c.x, c.y, cw, ch, obstacles); if (o < best) { best = o; pick = c; } });
+    }
+    if (!pick) {
+      // Card is taller/wider than the free space on every side: clamp inside the pane on the roomier side.
+      var side = (pw - R) >= L ? "right" : "left";
+      pick = { side: side, x: clampX(side === "right" ? rx : lx), y: ySide };
+    }
+    var x = Math.round(pick.x), y = Math.round(pick.y);
+    if (wcPlaced.x !== x || wcPlaced.y !== y) {
+      card.style.transform = "translate(" + x + "px," + y + "px)";
+      wcPlaced.x = x; wcPlaced.y = y;
+    }
+    if (wcPlaced.side !== pick.side) {
+      card.classList.remove("side-right", "side-left", "side-below", "side-above");
+      card.classList.add("side-" + pick.side);
+      wcPlaced.side = pick.side;
+    }
+    if (pick.side === "right" || pick.side === "left") {
+      var ay = Math.max(16, Math.min(midY - y, ch - 16));
+      card.style.setProperty("--wc-ay", Math.round(ay) + "px");
+    } else {
+      var ax = Math.max(18, Math.min(midX - x, cw - 18));
+      card.style.setProperty("--wc-ax", Math.round(ax) + "px");
+    }
+    var offscreen = R < 0 || L > pw || Bt < 0 || Tp > ph;
+    card.classList.toggle("no-arrow", offscreen);
+  }
+  function wcFocusCard() {
+    var card = $("inspector"); if (!card || card.hidden) return;
+    var ae = document.activeElement;
+    if (ae && ae !== document.body && !card.contains(ae)) wcReturnFocus = ae;
+    try { card.focus({ preventScroll: true }); } catch (e) { card.focus(); }
+  }
+  function wcDismissable() {
+    return ui.insp && !$("inspector").hidden && !SC.active;
+  }
   function openInspector(kind, b, opts) {
     opts = opts || {};
     ui.insp = { kind: kind, id: b ? b.id : null };
@@ -1545,10 +1685,18 @@
     $("rocket-cine").hidden = kind !== "setup_touchdown";
     $("insp-generic").hidden = (kind === "catcher" || kind === "greenhouse" || kind === "terrafab" || kind === "builderbox" || kind === "skillcheck" || kind === "setup_touchdown");
     var wasHidden = $("inspector").hidden;
+    var prevKind = wcPrevKind;
+    wcPrevKind = kind;
     $("inspector").hidden = false;
     if (wasHidden) { resize(); clampCam(); }
     renderInspector();
+    wcPlaced.side = null;
+    positionWorldCard();
+    // Keyboard: land focus on the card when it opens (not when a skill check swaps into an open card).
+    if ((wasHidden || prevKind !== kind) && kind !== "skillcheck") wcFocusCard();
+    else if (wasHidden) wcFocusCard();
   }
+  var wcPrevKind = null;
   function closeInspector() {
     if (BB.active) { closeBuilderBox(); return; }
     if (SC.active) return;
@@ -1566,7 +1714,17 @@
     $("rocket-cine").hidden = true;
     $("insp-generic").hidden = true;
     if ($("insp-close")) $("insp-close").hidden = false;
-    if (wasOpen) { resize(); clampCam(); }
+    wcPrevKind = null;
+    wcPlaced = { x: null, y: null, side: null };
+    if (wasOpen) {
+      resize(); clampCam();
+      var card = $("inspector");
+      if (card.contains(document.activeElement) || document.activeElement === card) {
+        var back = wcReturnFocus && document.contains(wcReturnFocus) && wcReturnFocus !== document.body ? wcReturnFocus : cv;
+        try { if (back === cv && !cv.hasAttribute("tabindex")) cv.setAttribute("tabindex", "-1"); back.focus({ preventScroll: true }); } catch (e) {}
+      }
+      wcReturnFocus = null;
+    }
   }
   function renderInspector() {
     if (!ui.insp || $("inspector").hidden) return;
@@ -4734,7 +4892,7 @@
     });
   }
 
-  // Pass 1: "BUILD IN PANEL ->" badge over the plot while the Builder Box mini-game is open in #inspector.
+  // "BUILD HERE" badge over the plot while the Builder Box mini-game card is open beside it.
   // Positioned in screen pixels (not map units) so the type stays sharp at 1x/2x/4x; clamped inside the map pane
   // and above the bottom build console; hidden as soon as the Builder Box completes or is cancelled.
   var BB_CALLOUT_PANELS = ["orders", "goal", "step1-card", "tools", "map-hud-right", "slice-bar", "hint", "toast"];
@@ -4873,6 +5031,7 @@
     }
     ctx.restore();
     updateBbCallout();
+    positionWorldCard();
     // Live-animate docked angled rocket cinematics inside the right-hand side panel
     if (ui.insp && !$("inspector").hidden && S) {
       if (ui.insp.kind === "catcher") {
@@ -5338,6 +5497,20 @@
     }
     cv.addEventListener("pointerup", up);
     cv.addEventListener("pointercancel", function () { ui.drag = null; ui.painting = false; ui.downAt = null; });
+    // Dec 30: click-away closes the in-world building card (not during a rocket skill check, which must finish).
+    document.addEventListener("pointerdown", function (e) {
+      if (!wcDismissable() || e.button !== 0) return;
+      var card = $("inspector");
+      if (card.contains(e.target)) return;
+      // While a Builder Box is open, map presses stay inert (as before); Esc or Cancel ends it.
+      if (BB.active && e.target === cv) return;
+      // A press on the card's own object keeps it (clickTile re-opens / toggles it).
+      if (e.target === cv) {
+        var p = canvasPos(e), t = screenToTile(p[0], p[1]), a = wcAnchor();
+        if (!ui.tool && a && !a.gone && t[0] >= a.c && t[1] >= a.r && t[0] < a.c + a.w && t[1] < a.r + a.h) return;
+      }
+      closeInspector();
+    }, true);
     cv.addEventListener("pointerleave", function () { if (!ui.painting) ui.hover = null; });
     var wheelZoom = { accum: 0, lastTs: 0, lockUntil: 0, dir: 0 };
     cv.addEventListener("wheel", function (e) {
