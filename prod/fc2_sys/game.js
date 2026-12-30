@@ -1551,7 +1551,7 @@
   }
   function wcObstacleRects(pane) {
     var out = [];
-    ["orders", "tools", "build-dock", "step1-card", "grok", "goal"].forEach(function (id) {
+    ["orders", "colony-pop", "settings-pop", "tools", "build-dock", "step1-card", "grok", "grok-chip", "goal"].forEach(function (id) {
       var p = $(id);
       if (!p || p.hidden) return;
       var cs = getComputedStyle(p);
@@ -1601,18 +1601,44 @@
     });
     var maxH = Math.max(160, Math.floor(limitB - WC_EDGE));
     if (card.style.maxHeight !== maxH + "px") card.style.maxHeight = maxH + "px";
+    // The Earth Market and other right-side boards bound the visible map area.
+    // Fit the card into the space beside them; only if that space is too small does the card sit above them.
+    var sideLimit = pw - WC_EDGE;
+    ["orders", "colony-pop", "settings-pop"].forEach(function (id) {
+      var el = $(id); if (!el || el.hidden) return;
+      var cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") return;
+      var er = el.getBoundingClientRect();
+      if (er.width < 2 || er.height < 2) return;
+      var left = er.left - pane.left, right = er.right - pane.left;
+      if (right < pw / 2 || er.bottom <= pane.top || er.top >= pane.bottom) return;
+      sideLimit = Math.min(sideLimit, left - WC_EDGE);
+    });
+    var availW = Math.floor(sideLimit - WC_EDGE);
+    var raise = sideLimit < pw - WC_EDGE && availW < 260;
+    if (card.style.width !== "") card.style.width = "";
+    if (!raise && availW < card.offsetWidth) {
+      card.style.width = availW + "px";
+    }
+    card.classList.remove("wc-over-board");
+    if (raise) {
+      card.classList.add("wc-over-board");
+      sideLimit = pw - WC_EDGE;
+    }
     var cw = card.offsetWidth, ch = card.offsetHeight;
-    var obstacles = wcObstacleRects(pane).filter(function (q, i) { return true; });
+    var obstacles = wcObstacleRects(pane);
+    // Boards we sit above are not constraints; otherwise the reduced boundary already keeps us clear.
     obstacles = obstacles.filter(function (q) { return q.t < limitB; });
-    var maxX = Math.max(WC_EDGE, pw - cw - WC_EDGE), maxY = Math.max(WC_EDGE, limitB - ch);
+    if (raise) obstacles = obstacles.filter(function (q) { return q.l < sideLimit && !(q.r >= pw - 40 && q.l >= pw * 0.3 && (q.b - q.t) > ph * 0.4); });
+    var maxX = Math.max(WC_EDGE, sideLimit - cw), maxY = Math.max(WC_EDGE, limitB - ch);
     function clampX(x) { return Math.max(WC_EDGE, Math.min(x, maxX)); }
     function clampY(y) { return Math.max(WC_EDGE, Math.min(y, maxY)); }
     var midY = (Tp + Bt) / 2, midX = (L + R) / 2;
     var ySide = clampY(Tp - 6);
     var cands = [];
     var rx = R + WC_GAP, lx = L - WC_GAP - cw;
-    if (rx + cw <= pw - WC_EDGE) cands.push({ side: "right", x: rx, y: ySide });
-    if (lx >= WC_EDGE) cands.push({ side: "left", x: lx, y: ySide });
+    if (rx + cw <= sideLimit) cands.push({ side: "right", x: rx, y: ySide });
+    if (lx >= WC_EDGE && lx + cw <= sideLimit) cands.push({ side: "left", x: lx, y: ySide });
     var xMid = clampX(midX - cw / 2);
     if (Bt + WC_GAP + ch <= limitB) cands.push({ side: "below", x: xMid, y: Bt + WC_GAP });
     if (Tp - WC_GAP - ch >= WC_EDGE) cands.push({ side: "above", x: xMid, y: Tp - WC_GAP - ch });
@@ -1630,7 +1656,48 @@
       var side = (pw - R) >= L ? "right" : "left";
       pick = { side: side, x: clampX(side === "right" ? rx : lx), y: ySide };
     }
-    var x = Math.round(pick.x), y = Math.round(pick.y);
+    // Avoid the top-right advisor call (and its collapsed chip), including when a 4x building fills the view.
+    ["grok", "grok-chip"].forEach(function (id) {
+      var el = $(id); if (!el || el.hidden) return;
+      var cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") return;
+      var er = el.getBoundingClientRect();
+      if (er.width < 2 || er.height < 2) return;
+      var q = { l: er.left - pane.left - WC_EDGE, t: er.top - pane.top - WC_EDGE, r: er.right - pane.left + WC_EDGE, b: er.bottom - pane.top + WC_EDGE };
+      if (wcOverlapArea(pick.x, pick.y, cw, ch, [q]) === 0) return;
+      var alts = [];
+      var leftX = q.l - cw;
+      if (leftX >= WC_EDGE) alts.push({ side: pick.side, x: clampX(leftX), y: pick.y, shrink: false });
+      var belowY = q.b;
+      if (limitB - belowY >= 240) alts.push({ side: pick.side, x: pick.x, y: belowY, shrink: belowY + ch > limitB });
+      // At high zoom the object itself may extend under the call; also try below it near the object.
+      if (limitB - belowY >= 240) {
+        var nearX = clampX(midX - cw / 2);
+        alts.push({ side: pick.side, x: nearX, y: belowY, shrink: belowY + ch > limitB });
+      }
+      var bestAlt = null, bestCost = Infinity;
+      alts.forEach(function (alt) {
+        var ah = alt.shrink ? limitB - alt.y : ch;
+        if (wcOverlapArea(alt.x, alt.y, cw, ah, [q]) > 0) return;
+        var cost = Math.abs(alt.x - pick.x) + Math.abs(alt.y - pick.y) + (ch - ah) * 0.25;
+        // Prefer positions that also stay clear of the other map HUD.
+        cost += wcOverlapArea(alt.x, alt.y, cw, ah, obstacles) / 100;
+        if (cost < bestCost) { bestCost = cost; bestAlt = alt; }
+      });
+      if (bestAlt) {
+        pick = bestAlt;
+        if (bestAlt.shrink) {
+          card.style.maxHeight = Math.floor(limitB - bestAlt.y) + "px";
+          ch = card.offsetHeight;
+        }
+        // If the move changed which side of the object the card is on, point back at the object.
+        if (pick.x >= R - 1) pick.side = "right";
+        else if (pick.x + cw <= L + 1) pick.side = "left";
+      } else {
+        card.classList.add("wc-over-board");
+      }
+    });
+    var x = Math.round(clampX(pick.x)), y = Math.round(Math.max(WC_EDGE, Math.min(pick.y, Math.max(WC_EDGE, limitB - ch))));
     if (wcPlaced.x !== x || wcPlaced.y !== y) {
       card.style.transform = "translate(" + x + "px," + y + "px)";
       wcPlaced.x = x; wcPlaced.y = y;
